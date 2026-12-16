@@ -53,7 +53,7 @@ function Build-Target([string]$Preset, [string]$Folder) {
     $pe = [BitConverter]::ToInt32($bytes, 0x3C)
     $machine = '{0:X}' -f [BitConverter]::ToUInt16($bytes, $pe + 4)
     Write-Host "Machine type: $machine (8664 = 64 bits, 14C = 32 bits)"
-    $host_ = Get-ChildItem -Recurse -File -Path (Join-Path $Root "build\$Folder") -Filter "*Host Test.exe" | Select-Object -First 1
+    $host_ = Get-ChildItem -Recurse -File -Path (Join-Path $Root "build\$Folder") -Filter "*HostTest.exe" | Select-Object -First 1
     if ($host_) {
         & $host_.FullName $plugin --no-editor
         if ($LASTEXITCODE -ne 0) { throw "Host test failed for $Folder" }
