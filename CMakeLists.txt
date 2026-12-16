@@ -82,7 +82,14 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|X86|x86|i[3-6]86)$")
     target_compile_definitions(yowell_rnnoise PRIVATE
         RNN_ENABLE_X86_RTCD CPU_INFO_BY_C)
     if(MSVC)
-        set_source_files_properties(${RNN_DIR}/src/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+        # MSVC does not announce the SIMD level with the GCC macros RNNoise tests: give them explicitly.
+        # SSE2 is the baseline of every x64 CPU and of the 32-bit build (/arch:SSE2).
+        target_compile_definitions(yowell_rnnoise PRIVATE __SSE__ __SSE2__)
+        set_source_files_properties(${RNN_DIR}/src/x86/nnet_sse4_1.c PROPERTIES
+            COMPILE_DEFINITIONS "__SSE3__;__SSSE3__;__SSE4_1__")
+        set_source_files_properties(${RNN_DIR}/src/x86/nnet_avx2.c PROPERTIES
+            COMPILE_OPTIONS "/arch:AVX2"
+            COMPILE_DEFINITIONS "__SSE3__;__SSSE3__;__SSE4_1__;__FMA__")
     else()
         set_source_files_properties(${RNN_DIR}/src/x86/nnet_sse4_1.c PROPERTIES COMPILE_OPTIONS "-msse4.1")
         set_source_files_properties(${RNN_DIR}/src/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
