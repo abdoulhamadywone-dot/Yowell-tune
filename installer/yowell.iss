@@ -1,4 +1,4 @@
-; YO WELL — Smart Vocal Studio — Windows installer (Inno Setup 6)
+﻿; YO WELL — Smart Vocal Studio — Windows installer (Inno Setup 6)
 ; One installer for 32-bit and 64-bit Windows. On 64-bit Windows both plugins are installed, so
 ; YO WELL appears in 32-bit hosts (Cubase 5 32 bits) and in 64-bit hosts.
 ;

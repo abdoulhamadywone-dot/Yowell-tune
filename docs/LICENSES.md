@@ -1,4 +1,4 @@
-# Audit des Licences & Conformité Commerciale — YO WELL
+﻿# Audit des Licences & Conformité Commerciale — YO WELL
 
 Toutes les dépendances retenues sont compatibles avec une commercialisation propriétaire sous réserve de respecter leurs conditions :
 
