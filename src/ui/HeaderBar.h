@@ -22,6 +22,11 @@ public:
     void refreshLocalizedText();
     void syncSelection(int currentProgram);
 
+    std::function<void()> onAssistantClicked;
+    // empty text = idle; active = listening (gold button); done = settings applied (teal text)
+    void setAssistantStatus(const juce::String& text, bool active, bool done);
+    juce::Component& getAssistantButton() noexcept { return assistantBtn_; }
+
 private:
     void refreshUpdateButton();
     void showUpdateMenu();
@@ -29,6 +34,8 @@ private:
     juce::AudioProcessorValueTreeState& apvts_;
     std::function<void(int)> onPresetSelected_;
 
+    juce::TextButton assistantBtn_;
+    juce::String assistantStatus_;
     juce::ComboBox presetBox_;
     juce::ComboBox languageBox_;
     juce::TextButton updateBtn_;

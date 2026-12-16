@@ -4,6 +4,7 @@
 #include "../core/Localization.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -49,8 +50,14 @@ public:
     void resized() override;
     void refreshLocalizedText();
 
+    std::function<void()> onKeyDetect;
+    // empty text = idle ("Auto key"); active = listening (gold button)
+    void setKeyStatus(const juce::String& text, bool active);
+
 private:
     juce::ToggleButton enableBtn_;
+    juce::TextButton keyBtn_;
+    juce::String keyStatus_;
     juce::ComboBox keyBox_;
     juce::ComboBox scaleBox_;
     juce::Label keyLabel_;
@@ -69,8 +76,10 @@ class FormantAiCard : public ModuleCardBase
 {
 public:
     explicit FormantAiCard(juce::AudioProcessorValueTreeState& apvts);
+    void paint(juce::Graphics& g) override;
     void resized() override;
     void refreshLocalizedText();
+    void setVoiceActivity(float probability);
 
 private:
     juce::ToggleButton preserveBtn_;
@@ -79,6 +88,8 @@ private:
     LabeledKnob formantKnob_;
     LabeledKnob aiCleanKnob_;
     LabeledKnob warmthKnob_;
+    float voiceActivity_ = 0.0f;
+    juce::Rectangle<int> vadArea_;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> preserveAttach_;
 };

@@ -3,6 +3,7 @@
 #include "../core/BuildConfig.h"
 #include "../core/ParameterLayout.h"
 #include "../dsp/YoWellEngine.h"
+#include "SmartController.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 
@@ -44,15 +45,17 @@ public:
 
     juce::AudioProcessorValueTreeState& getApvts() noexcept { return apvts_; }
     dsp::YoWellEngine& getEngine() noexcept { return engine_; }
+    SmartController& getSmart() noexcept { return smart_; }
     uint32_t getUiSyncRevision() const noexcept { return uiSyncRevision_.load(std::memory_order_acquire); }
 
 private:
     void cacheParameterPointers();
-    void loadAssetsAndOptionalAiModel();
+    void loadAssets();
     dsp::EngineParams readCurrentParams() const noexcept;
 
     juce::AudioProcessorValueTreeState apvts_;
     dsp::YoWellEngine engine_;
+    SmartController smart_{ apvts_, engine_ };
     int currentProgram_ = 0;
     std::atomic<uint32_t> uiSyncRevision_{ 1 };
 

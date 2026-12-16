@@ -1,4 +1,7 @@
-﻿param(
+# YO WELL - build x64 + x86, run the tests, load both plugins in a host test, build the installer.
+# Usage (PowerShell, from the project folder):  .\installer\build_windows.ps1
+# Needs: Visual Studio 2022 (C++ desktop workload) and CMake; Inno Setup 6 for the installer.
+param(
     [ValidateSet("All", "x64", "x86")]
     [string]$Arch = "All",
     [ValidateSet("Release", "Debug")]
@@ -8,35 +11,51 @@
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 
-function Build-Target([string]$Preset) {
+function Build-Target([string]$Preset, [string]$Folder) {
     Write-Host "`n=== [YO WELL] Configuring $Preset ===" -ForegroundColor Cyan
     cmake --preset $Preset
     if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $Preset" }
 
     Write-Host "`n=== [YO WELL] Building $Preset ===" -ForegroundColor Cyan
-    cmake --build --preset $Preset
+    cmake --build --preset $Preset --parallel
     if ($LASTEXITCODE -ne 0) { throw "CMake build failed for $Preset" }
 
-    Write-Host "`n=== [YO WELL] Running Unit Tests ($Preset) ===" -ForegroundColor Cyan
-    ctest --preset $Preset
+    Write-Host "`n=== [YO WELL] DSP tests ($Preset) ===" -ForegroundColor Cyan
+    ctest --preset $Preset --output-on-failure
     if ($LASTEXITCODE -ne 0) { throw "Unit tests failed for $Preset" }
+
+    Write-Host "`n=== [YO WELL] Loading the $Folder plugin like a DAW ===" -ForegroundColor Cyan
+    $plugin = Join-Path $Root "dist\plugins\$Folder\YO WELL.vst3"
+    if (-not (Test-Path $plugin)) { throw "Single-file plugin not found: $plugin" }
+    $bytes = [System.IO.File]::ReadAllBytes($plugin)
+    $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+    $machine = '{0:X}' -f [BitConverter]::ToUInt16($bytes, $pe + 4)
+    Write-Host "Machine type: $machine (8664 = 64 bits, 14C = 32 bits)"
+    $host_ = Get-ChildItem -Recurse -File -Path (Join-Path $Root "build\$Folder") -Filter "*Host Test.exe" | Select-Object -First 1
+    if ($host_) {
+        & $host_.FullName $plugin --no-editor
+        if ($LASTEXITCODE -ne 0) { throw "Host test failed for $Folder" }
+    }
 }
 
 Push-Location $Root
 try {
-    if ($Arch -eq "All" -or $Arch -eq "x64") {
-        Build-Target ("win-x64-" + $Config.ToLower())
-    }
-    if ($Arch -eq "All" -or $Arch -eq "x86") {
-        Build-Target ("win-x86-" + $Config.ToLower())
-    }
+    if ($Arch -eq "All" -or $Arch -eq "x64") { Build-Target ("win-x64-" + $Config.ToLower()) "x64" }
+    if ($Arch -eq "All" -or $Arch -eq "x86") { Build-Target ("win-x86-" + $Config.ToLower()) "x86" }
 
     $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
-    if ($iscc) {
-        if ($Arch -eq "All" -or $Arch -eq "x64") { & $iscc.Source "$Root\installer\yowell_x64.iss" }
-        if ($Arch -eq "All" -or $Arch -eq "x86") { & $iscc.Source "$Root\installer\yowell_x86.iss" }
+    if (-not $iscc) {
+        foreach ($p in @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")) {
+            if (Test-Path $p) { $iscc = Get-Item $p; break }
+        }
+    }
+    if ($iscc -and $Arch -eq "All") {
+        $path = if ($iscc.Source) { $iscc.Source } else { $iscc.FullName }
+        & $path "$Root\installer\yowell.iss"
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+        Write-Host "`nInstaller: dist\YoWell_VocalStudio_v1.1.0_Setup.exe" -ForegroundColor Green
     } else {
-        Write-Host "`n[INFO] Inno Setup (iscc.exe) non trouvé : scripts .iss prêts dans installer\." -ForegroundColor Yellow
+        Write-Host "`n[INFO] Inno Setup (ISCC.exe) not found or single architecture: installer not built." -ForegroundColor Yellow
     }
 }
 finally {

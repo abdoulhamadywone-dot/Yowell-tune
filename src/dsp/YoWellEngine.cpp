@@ -9,153 +9,146 @@ namespace yowell::dsp
 
 void YoWellEngine::prepare(double sampleRate, int maxBlockSize, int numChannels)
 {
+    (void) maxBlockSize;
     sampleRate_ = (std::max)(8000.0, sampleRate);
-    maxBlockSize_ = (std::max)(64, maxBlockSize);
-    numChannels_ = (std::min)((std::max)(1, numChannels), core::kMaxSupportedChannels);
+    numChannels_ = std::clamp(numChannels, 1, core::kMaxSupportedChannels);
 
-    monoScratch_.assign(static_cast<std::size_t>(maxBlockSize_), 0.0f);
-    for (int ch = 0; ch < core::kMaxSupportedChannels; ++ch)
-    {
-        dryScratch_[static_cast<std::size_t>(ch)].assign(static_cast<std::size_t>(maxBlockSize_), 0.0f);
-        dryPtrs_[static_cast<std::size_t>(ch)] = dryScratch_[static_cast<std::size_t>(ch)].data();
-    }
-
-    pitchDetector_.prepare(sampleRate_);
-    scaleQuantizer_.prepare(sampleRate_);
-    pitchShifter_.prepare(sampleRate_, numChannels_);
-    aiProcessor_.prepare(sampleRate_, numChannels_);
+    denoiser_.prepare(sampleRate_, numChannels_);
+    assistant_.prepare(sampleRate_);
+    corrector_.prepare(sampleRate_, numChannels_);
     vocalChain_.prepare(sampleRate_, numChannels_);
     spectrumAnalyzer_.reset();
 
+    latency_ = denoiser_.getLatencySamples() + corrector_.getLatencySamples();
+
+    int size = 1;
+    while (size < latency_ + kChunk + 8) size <<= 1;
+    dryMask_ = size - 1;
+    for (auto& d : dryLine_) d.assign(static_cast<size_t>(size), 0.0f);
+    mono_.assign(kChunk, 0.0f);
+    smooth_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.01 * sampleRate_)));
     reset();
 }
 
 void YoWellEngine::reset() noexcept
 {
-    pitchDetector_.reset();
-    scaleQuantizer_.reset();
-    pitchShifter_.reset();
-    aiProcessor_.reset();
+    denoiser_.reset();
+    corrector_.reset();
     vocalChain_.reset();
     spectrumAnalyzer_.reset();
     telemetryQueue_.clear();
-
-    for (auto& dl : dryDelayLine_)
-        dl.fill(0.0f);
-    dryDelayWritePos_ = 0;
-
+    for (auto& d : dryLine_) std::fill(d.begin(), d.end(), 0.0f);
+    dryPos_ = 0;
     bypassWetSmoothed_ = 1.0f;
     inputGainSmoothed_ = 1.0f;
     outputGainSmoothed_ = 1.0f;
+    telemetryCountdown_ = 0;
 }
 
-int YoWellEngine::getLatencySamples() const noexcept
-{
-    return aiProcessor_.getLatencySamples() + pitchShifter_.getLatencySamples();
-}
-
-void YoWellEngine::processBlock(float* const* channelData,
-                                int numChannels,
-                                int numSamples,
-                                const EngineParams& params) noexcept
+void YoWellEngine::processBlock(float* const* channelData, int numChannels, int numSamples, const EngineParams& params) noexcept
 {
     if (channelData == nullptr || numChannels <= 0 || numSamples <= 0)
         return;
+    const int nCh = (std::min)(numChannels, numChannels_);
+    for (int done = 0; done < numSamples;)
+    {
+        const int n = (std::min)(kChunk, numSamples - done);
+        processChunk(channelData, nCh, done, n, params);
+        done += n;
+    }
+}
 
+void YoWellEngine::processChunk(float* const* ch, int nCh, int off, int n, const EngineParams& p) noexcept
+{
     const auto startTime = std::chrono::steady_clock::now();
-    const int activeCh = (std::min)(numChannels, numChannels_);
-    const int blockN = (std::min)(numSamples, static_cast<int>(monoScratch_.size()));
-    const int totalLatency = getLatencySamples();
+    const float targetIn = dbToLinear(p.inputGainDb);
+    const float targetOut = dbToLinear(p.outputGainDb);
+    const float targetWet = p.bypass ? 0.0f : clampf(p.dryWetMix * 0.01f, 0.0f, 1.0f);
 
-    const float targetInGain = dbToLinear(params.inputGainDb);
-    const float targetOutGain = dbToLinear(params.outputGainDb);
-    const float targetBypassWet = params.bypass ? 0.0f : clampf(params.dryWetMix * 0.01f, 0.0f, 1.0f);
+    float* x[core::kMaxSupportedChannels] = {};
+    for (int c = 0; c < nCh; ++c) x[c] = ch[c] + off;
 
+    // 1. dry copy (untouched input, for bypass and the mix knob), mono for the assistant, input gain
     float inputPeak = 0.0f;
-
-    // 1. Input Gain + Delay-Compensated Dry Snapshot + Mono Sum for Pitch Detector
-    for (int n = 0; n < blockN; ++n)
+    for (int i = 0; i < n; ++i)
     {
-        inputGainSmoothed_ += (targetInGain - inputGainSmoothed_) * 0.02f;
-        float mono = 0.0f;
-
-        for (int ch = 0; ch < activeCh; ++ch)
+        float m = 0.0f;
+        for (int c = 0; c < nCh; ++c)
         {
-            const float x = channelData[ch][n] * inputGainSmoothed_;
-            channelData[ch][n] = x;
-            inputPeak = (std::max)(inputPeak, std::abs(x));
-            mono += x;
-
-            // Store in latency-compensated dry ring buffer
-            auto& dl = dryDelayLine_[static_cast<std::size_t>(ch)];
-            dl[static_cast<std::size_t>(dryDelayWritePos_)] = x;
-            const int readIdx = (dryDelayWritePos_ - totalLatency) & kDryDelayBufMask;
-            dryScratch_[static_cast<std::size_t>(ch)][static_cast<std::size_t>(n)] =
-                dl[static_cast<std::size_t>(readIdx)];
+            dryLine_[static_cast<size_t>(c)][static_cast<size_t>((dryPos_ + i) & dryMask_)] = x[c][i];
+            m += x[c][i];
         }
-        dryDelayWritePos_ = (dryDelayWritePos_ + 1) & kDryDelayBufMask;
-        monoScratch_[static_cast<std::size_t>(n)] = mono / static_cast<float>(activeCh);
+        mono_[static_cast<size_t>(i)] = m / static_cast<float>(nCh);
+    }
+    assistant_.process(mono_.data(), n, denoiser_.getVoiceProbability(), corrector_.isVoiced());
+    for (int i = 0; i < n; ++i)
+    {
+        inputGainSmoothed_ += (targetIn - inputGainSmoothed_) * smooth_;
+        for (int c = 0; c < nCh; ++c)
+        {
+            x[c][i] *= inputGainSmoothed_;
+            inputPeak = (std::max)(inputPeak, std::abs(x[c][i]));
+        }
     }
 
-    // 2. AI Vocal Cleaner (STFT OLA + optional async ONNX mask)
-    aiProcessor_.process(channelData, activeCh, blockN, params.aiCleanAmount);
+    // 2. neural denoiser
+    denoiser_.process(x, nCh, n, p.aiCleanAmount * 0.01f, assistant_.isListening());
 
-    // 3. Pitch Detection & Musical Scale Quantization
-    pitchDetector_.pushSamples(monoScratch_.data(), blockN);
-    const auto pitchRes = pitchDetector_.detect();
-    const auto quantRes = scaleQuantizer_.process(
-        pitchRes.frequencyHz, pitchRes.voiced, pitchRes.confidence, blockN, params.quantizer);
+    // 3. pitch correction / formant
+    corrector_.process(x, nCh, n, p.corrector);
 
-    // 4. Formant-Preserving Pitch & Formant Shifter
-    pitchShifter_.process(channelData, activeCh, blockN,
-                          quantRes.pitchRatio, params.formantShiftSt, params.formantPreserve);
+    // 4. vocal chain (low cut, de-esser, EQ, compressor, warmth, safety limiter)
+    const auto meters = vocalChain_.process(x, nCh, n, p.vocalChain);
 
-    // 5. Vocal Channel Strip (HPF -> De-Esser -> 3-Band EQ -> Compressor -> Warmth -> Safety Limiter)
-    const auto stripMeters = vocalChain_.process(channelData, activeCh, blockN, params.vocalChain);
-
-    // 6. Output Gain + Smooth Dry/Wet/Bypass Blend + Output Metering & Spectrum
+    // 5. output gain + latency-aligned dry/wet
     float outputPeak = 0.0f;
-    for (int n = 0; n < blockN; ++n)
+    for (int i = 0; i < n; ++i)
     {
-        outputGainSmoothed_ += (targetOutGain - outputGainSmoothed_) * 0.02f;
-        bypassWetSmoothed_ += (targetBypassWet - bypassWetSmoothed_) * 0.01f;
-
-        float postMono = 0.0f;
-        for (int ch = 0; ch < activeCh; ++ch)
+        outputGainSmoothed_ += (targetOut - outputGainSmoothed_) * smooth_;
+        bypassWetSmoothed_ += (targetWet - bypassWetSmoothed_) * smooth_;
+        float m = 0.0f;
+        const int dIdx = (dryPos_ + i - latency_) & dryMask_;
+        for (int c = 0; c < nCh; ++c)
         {
-            const float dry = dryScratch_[static_cast<std::size_t>(ch)][static_cast<std::size_t>(n)];
-            const float wet = channelData[ch][n] * outputGainSmoothed_;
+            const float dry = dryLine_[static_cast<size_t>(c)][static_cast<size_t>(dIdx)];
+            const float wet = x[c][i] * outputGainSmoothed_;
             const float out = dry + (wet - dry) * bypassWetSmoothed_;
-            channelData[ch][n] = out;
+            x[c][i] = out;
             outputPeak = (std::max)(outputPeak, std::abs(out));
-            postMono += out;
+            m += out;
         }
-        monoScratch_[static_cast<std::size_t>(n)] = postMono / static_cast<float>(activeCh);
+        mono_[static_cast<size_t>(i)] = m / static_cast<float>(nCh);
     }
+    dryPos_ = (dryPos_ + n) & dryMask_;
+    spectrumAnalyzer_.pushSamples(mono_.data(), n);
 
-    spectrumAnalyzer_.pushSamples(monoScratch_.data(), blockN);
+    // 6. telemetry for the interface (about every 10 ms)
+    telemetryCountdown_ -= n;
+    if (telemetryCountdown_ <= 0)
+    {
+        telemetryCountdown_ = static_cast<int>(sampleRate_ * 0.01);
+        const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count();
+        const double budget = static_cast<double>(n) / sampleRate_;
 
-    // 7. Compute block CPU load & push lock-free telemetry frame
-    const auto endTime = std::chrono::steady_clock::now();
-    const double elapsedSec = std::chrono::duration<double>(endTime - startTime).count();
-    const double budgetSec = static_cast<double>(blockN) / sampleRate_;
-    const float cpuPct = static_cast<float>((elapsedSec / (std::max)(budgetSec, 1.0e-6)) * 100.0);
-
-    core::PitchTelemetryFrame frame{};
-    frame.inputHz = pitchRes.frequencyHz;
-    frame.targetHz = quantRes.targetHz;
-    frame.correctedHz = quantRes.correctedHz;
-    frame.confidence = pitchRes.confidence;
-    frame.centsError = quantRes.centsError;
-    frame.detectedMidiNote = quantRes.targetMidiNote;
-    frame.voiced = pitchRes.voiced;
-    frame.inputPeakDb = linearToDb(inputPeak);
-    frame.outputPeakDb = linearToDb(outputPeak);
-    frame.compGainReductionDb = stripMeters.compGainReductionDb;
-    frame.deEsserReductionDb = stripMeters.deEsserReductionDb;
-    frame.cpuLoadPercent = clampf(cpuPct, 0.0f, 100.0f);
-
-    telemetryQueue_.push(frame);
+        core::PitchTelemetryFrame f{};
+        const float inMidi = corrector_.getInputMidi();
+        f.voiced = corrector_.isVoiced() && inMidi > 0.0f;
+        if (f.voiced)
+        {
+            f.inputHz = midiToHz(inMidi);
+            f.targetHz = midiToHz(corrector_.getTargetMidi());
+            f.correctedHz = midiToHz(corrector_.getCorrectedMidi());
+            f.centsError = (inMidi - corrector_.getTargetMidi()) * 100.0f;
+            f.detectedMidiNote = static_cast<int>(std::lround(corrector_.getTargetMidi()));
+            f.confidence = corrector_.getClarity();
+        }
+        f.inputPeakDb = linearToDb(inputPeak);
+        f.outputPeakDb = linearToDb(outputPeak);
+        f.compGainReductionDb = meters.compGainReductionDb;
+        f.deEsserReductionDb = meters.deEsserReductionDb;
+        f.cpuLoadPercent = clampf(static_cast<float>(elapsed / (std::max)(budget, 1.0e-6) * 100.0), 0.0f, 100.0f);
+        telemetryQueue_.push(f);
+    }
 }
 
 } // namespace yowell::dsp

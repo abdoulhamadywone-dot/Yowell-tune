@@ -1,6 +1,7 @@
 #include "HeaderBar.h"
 #include "YoWellLookAndFeel.h"
 #include "../core/ParameterIds.h"
+#include <cmath>
 
 namespace yowell::ui
 {
@@ -11,6 +12,10 @@ HeaderBar::HeaderBar(juce::AudioProcessorValueTreeState& apvts,
       onPresetSelected_(std::move(onPresetSelected))
 {
     auto& loc = core::Localization::instance();
+
+    assistantBtn_.setColour(juce::TextButton::buttonOnColourId, palette::kElectricBlue);
+    assistantBtn_.onClick = [this]() { if (onAssistantClicked) onAssistantClicked(); };
+    addAndMakeVisible(assistantBtn_);
 
     addAndMakeVisible(presetBox_);
     presetBox_.onChange = [this]()
@@ -94,9 +99,13 @@ void HeaderBar::refreshLocalizedText()
     bypassBtn_.setButtonText(bypassed ? loc.get(core::TextKey::Bypassed)
                                       : loc.get(core::TextKey::Active));
     bypassBtn_.setColour(juce::TextButton::buttonColourId, palette::kPanelElevated);
-    bypassBtn_.setColour(juce::TextButton::buttonOnColourId, palette::kDangerRed.withAlpha(0.25f));
+    bypassBtn_.setColour(juce::TextButton::buttonOnColourId, palette::kDangerRed);
     bypassBtn_.setColour(juce::TextButton::textColourOffId, palette::kElectricBlue);
-    bypassBtn_.setColour(juce::TextButton::textColourOnId, palette::kDangerRed);
+    bypassBtn_.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+
+    assistantBtn_.setTooltip(loc.get(core::TextKey::AssistantHint));
+    if (assistantStatus_.isEmpty())
+        assistantBtn_.setButtonText(loc.get(core::TextKey::AssistantButton));
     refreshUpdateButton();
     repaint();
 }
@@ -135,8 +144,8 @@ void HeaderBar::refreshUpdateButton()
             textCol = palette::kAccentEmerald;
             break;
         case core::UpdateState::Error:
-            txt = loc.get(core::TextKey::UpdateError);
-            textCol = palette::kAccentAmber;
+            // no release page online yet: just show the version
+            txt = "v" YOWELL_VERSION_STR;
             break;
         case core::UpdateState::Idle:
         default:
@@ -194,62 +203,55 @@ void HeaderBar::showUpdateMenu()
     });
 }
 
+void HeaderBar::setAssistantStatus(const juce::String& text, bool active, bool done)
+{
+    assistantStatus_ = text;
+    const auto shown = text.isEmpty() ? core::Localization::instance().get(core::TextKey::AssistantButton) : text;
+    if (assistantBtn_.getButtonText() != shown)
+        assistantBtn_.setButtonText(shown);
+    if (assistantBtn_.getToggleState() != active)
+        assistantBtn_.setToggleState(active, juce::dontSendNotification);
+    assistantBtn_.setColour(juce::TextButton::textColourOffId, done ? palette::kAccentCyan : palette::kElectricBlue);
+    assistantBtn_.setColour(juce::TextButton::textColourOnId, palette::kBgDeep);
+}
+
 void HeaderBar::paint(juce::Graphics& g)
 {
-    const auto b = getLocalBounds().toFloat();
-    g.setColour(palette::kPanelBg);
-    g.fillRect(b);
-
-    g.setColour(palette::kBorderSubtle);
-    g.drawLine(0.0f, b.getBottom() - 0.5f, b.getWidth(), b.getBottom() - 0.5f, 1.0f);
-
-    // Minimalist brand emblem (electric blue wave circle)
-    const float emblemX = 18.0f;
-    const float emblemY = b.getCentreY();
+    // KoraVox header: gold title, strings motif, dim subtitle (drawn over the window gradient)
     g.setColour(palette::kElectricBlue);
-    g.drawEllipse(emblemX, emblemY - 12.0f, 24.0f, 24.0f, 1.8f);
+    g.setFont(juce::Font(juce::FontOptions(30.0f, juce::Font::bold)));
+    g.drawText("YO WELL", 18, 6, 150, 34, juce::Justification::centredLeft);
 
-    juce::Path wave;
-    wave.startNewSubPath(emblemX + 5.0f, emblemY);
-    wave.lineTo(emblemX + 9.0f, emblemY - 5.5f);
-    wave.lineTo(emblemX + 12.5f, emblemY + 5.5f);
-    wave.lineTo(emblemX + 16.0f, emblemY - 3.5f);
-    wave.lineTo(emblemX + 19.0f, emblemY);
-    g.strokePath(wave, juce::PathStrokeType(1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    // Title & Subtitle
-    g.setColour(palette::kTextPrimary);
-    g.setFont(juce::Font(juce::FontOptions(17.0f, juce::Font::bold)));
-    g.drawText("YO WELL", 52, 9, 96, 20, juce::Justification::centredLeft);
+    // sound-wave motif, same spirit as the kora strings of KoraVox
+    for (int i = 0; i < 7; ++i)
+    {
+        const float h = 6.0f + 9.0f * std::abs(std::sin(0.9f * static_cast<float>(i) + 0.6f));
+        const float x = 160.0f + 6.0f * static_cast<float>(i);
+        g.setColour(palette::kElectricBlue.withAlpha(0.15f + 0.08f * static_cast<float>(i)));
+        g.drawLine(x, 23.0f - h, x, 23.0f + h, 1.6f);
+    }
 
     auto& loc = core::Localization::instance();
     g.setColour(palette::kTextSecondary);
-    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::plain)));
-    const int subMaxW = (std::max)(140, presetBox_.getX() - 62);
-    g.drawText(loc.get(core::TextKey::AppSubtitle) + "  •  " + loc.get(core::TextKey::Slogan),
-               52, 29, subMaxW, 16, juce::Justification::centredLeft, true);
-
-    // Architecture pill badge (x64 PRO vs x86 LITE)
-    const juce::Rectangle<float> archPill(154.0f, 11.0f, 68.0f, 17.0f);
-    g.setColour(palette::kElectricBlue.withAlpha(0.14f));
-    g.fillRoundedRectangle(archPill, 4.0f);
-    g.setColour(palette::kElectricBlue.withAlpha(0.6f));
-    g.drawRoundedRectangle(archPill, 4.0f, 0.8f);
-    g.setColour(palette::kElectricBlue);
-    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-    g.drawText(core::kArchLabel, archPill.toNearestInt(), juce::Justification::centred);
+    g.setFont(juce::Font(juce::FontOptions(12.5f)));
+    const int subMaxW = (std::max)(160, assistantBtn_.getX() - 28);
+    g.drawText(loc.get(core::TextKey::AppSubtitle) + "   v" YOWELL_VERSION_STR,
+               20, 38, subMaxW, 18, juce::Justification::centredLeft, true);
 }
 
 void HeaderBar::resized()
 {
-    auto r = getLocalBounds().reduced(16, 12);
-    bypassBtn_.setBounds(r.removeFromRight(94));
+    auto r = getLocalBounds().reduced(14, 14);
+    r.setHeight(30);
+    bypassBtn_.setBounds(r.removeFromRight(96));
     r.removeFromRight(8);
-    updateBtn_.setBounds(r.removeFromRight(92));
+    updateBtn_.setBounds(r.removeFromRight(84));
     r.removeFromRight(8);
-    languageBox_.setBounds(r.removeFromRight(112));
+    languageBox_.setBounds(r.removeFromRight(108));
     r.removeFromRight(8);
-    presetBox_.setBounds(r.removeFromRight(158));
+    presetBox_.setBounds(r.removeFromRight(176));
+    r.removeFromRight(8);
+    assistantBtn_.setBounds(r.removeFromRight(juce::jmin(250, juce::jmax(150, r.getWidth() - 230))));
 }
 
 } // namespace yowell::ui

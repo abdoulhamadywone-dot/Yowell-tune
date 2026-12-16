@@ -2,6 +2,7 @@
 #include "YoWellLookAndFeel.h"
 #include "../core/ParameterIds.h"
 #include "../dsp/DspConstants.h"
+#include <cmath>
 
 namespace yowell::ui
 {
@@ -16,16 +17,22 @@ void LabeledKnob::init(juce::Component& parent,
     titleKey = key;
 
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 56, 14);
+    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 15);
     slider.setColour(juce::Slider::rotarySliderFillColourId, accent);
+    slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    slider.setColour(juce::Slider::textBoxTextColourId, palette::kTextSecondary);
+    slider.setRotaryParameters(juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
+    slider.setPopupDisplayEnabled(false, false, nullptr);
     slider.setTextValueSuffix(suffix);
     if (auto* param = apvts.getParameter(paramId))
         slider.setDoubleClickReturnValue(true, static_cast<double>(param->convertFrom0to1(param->getDefaultValue())));
     parent.addAndMakeVisible(slider);
 
     label.setJustificationType(juce::Justification::centred);
-    label.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::plain)));
-    label.setColour(juce::Label::textColourId, palette::kTextSecondary);
+    label.setInterceptsMouseClicks(false, false);
+    label.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    label.setColour(juce::Label::textColourId, palette::kTextPrimary.withAlpha(0.85f));
     parent.addAndMakeVisible(label);
 
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, paramId, slider);
@@ -39,8 +46,13 @@ void LabeledKnob::updateText()
 
 void LabeledKnob::layout(juce::Rectangle<int> area)
 {
-    label.setBounds(area.removeFromTop(14));
-    slider.setBounds(area);
+    // KoraVox layout: title right above the knob, value right below, the group centred
+    constexpr int labelH = 16, valueH = 17;
+    const int knob = juce::jlimit(28, 78, juce::jmin(area.getWidth() - 8, area.getHeight() - labelH - valueH));
+    auto a = area.withSizeKeepingCentre(area.getWidth(), labelH + knob + valueH);
+    label.setBounds(a.removeFromTop(labelH));
+    slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, juce::jmin(area.getWidth(), 90), valueH - 2);
+    slider.setBounds(a);
 }
 
 // ============================================================================
@@ -51,37 +63,13 @@ ModuleCardBase::ModuleCardBase(core::TextKey titleKey, juce::Colour accent, juce
 
 juce::Rectangle<int> ModuleCardBase::getContentArea() const
 {
-    return getLocalBounds().reduced(12, 10).withTrimmedTop(26);
+    return getLocalBounds().reduced(12, 10).withTrimmedTop(28);
 }
 
 void ModuleCardBase::paint(juce::Graphics& g)
 {
-    const auto b = getLocalBounds().toFloat();
-    g.setColour(palette::kPanelBg);
-    g.fillRoundedRectangle(b, 10.0f);
-    g.setColour(palette::kBorderSubtle);
-    g.drawRoundedRectangle(b.reduced(0.5f), 10.0f, 1.0f);
-
-    // Subtle top accent line
-    g.setColour(accent_.withAlpha(0.75f));
-    g.fillRoundedRectangle(14.0f, 1.0f, 36.0f, 2.5f, 1.2f);
-
-    // Minimalist icon + module title
-    if (!icon_.isEmpty())
-    {
-        juce::Path p = icon_;
-        p.applyTransform(juce::AffineTransform::translation(14.0f, 11.0f));
-        g.setColour(accent_);
-        g.strokePath(p, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    }
-
-    g.setColour(palette::kTextPrimary);
-    g.setFont(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)));
-    const auto titleJust = core::Localization::instance().isRightToLeft()
-        ? juce::Justification::centredRight
-        : juce::Justification::centredLeft;
-    g.drawText(core::Localization::instance().get(titleKey_),
-               36, 10, getWidth() - 48, 18, titleJust, true);
+    YoWellLookAndFeel::drawPanel(g, getLocalBounds().toFloat(), core::Localization::instance().get(titleKey_),
+                                 accent_, core::Localization::instance().isRightToLeft());
 }
 
 // ============================================================================
@@ -114,6 +102,10 @@ PitchScaleCard::PitchScaleCard(juce::AudioProcessorValueTreeState& apvts)
     scaleAttach_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
         apvts, core::params::kScaleType, scaleBox_);
 
+    keyBtn_.setColour(juce::TextButton::buttonOnColourId, palette::kElectricBlue);
+    keyBtn_.onClick = [this]() { if (onKeyDetect) onKeyDetect(); };
+    addAndMakeVisible(keyBtn_);
+
     retuneKnob_.init(*this, apvts, core::params::kRetuneSpeedMs, core::TextKey::RetuneSpeed, palette::kElectricBlue, " ms");
     humanizeKnob_.init(*this, apvts, core::params::kHumanize, core::TextKey::Humanize, palette::kElectricBlue, "%");
     amountKnob_.init(*this, apvts, core::params::kCorrectionAmt, core::TextKey::CorrectionAmount, palette::kElectricBlue, "%");
@@ -125,6 +117,9 @@ void PitchScaleCard::refreshLocalizedText()
 {
     auto& loc = core::Localization::instance();
     enableBtn_.setButtonText(loc.get(core::TextKey::PitchEnable));
+    keyBtn_.setTooltip(loc.get(core::TextKey::KeyHint));
+    if (keyStatus_.isEmpty())
+        keyBtn_.setButtonText(loc.get(core::TextKey::KeyDetect));
     keyLabel_.setText(loc.get(core::TextKey::KeyRoot), juce::dontSendNotification);
     scaleLabel_.setText(loc.get(core::TextKey::ScaleType), juce::dontSendNotification);
     retuneKnob_.updateText();
@@ -137,7 +132,9 @@ void PitchScaleCard::resized()
 {
     auto r = getContentArea();
     auto top = r.removeFromTop(26);
-    enableBtn_.setBounds(top.removeFromLeft(120));
+    enableBtn_.setBounds(top.removeFromLeft(118));
+    top.removeFromLeft(8);
+    keyBtn_.setBounds(top);
 
     r.removeFromTop(8);
     auto combos = r.removeFromTop(42);
@@ -153,6 +150,17 @@ void PitchScaleCard::resized()
     retuneKnob_.layout(r.removeFromLeft(knobW));
     humanizeKnob_.layout(r.removeFromLeft(knobW));
     amountKnob_.layout(r);
+}
+
+void PitchScaleCard::setKeyStatus(const juce::String& text, bool active)
+{
+    keyStatus_ = text;
+    const auto shown = text.isEmpty() ? core::Localization::instance().get(core::TextKey::KeyDetect) : text;
+    if (keyBtn_.getButtonText() != shown)
+        keyBtn_.setButtonText(shown);
+    if (keyBtn_.getToggleState() != active)
+        keyBtn_.setToggleState(active, juce::dontSendNotification);
+    keyBtn_.setColour(juce::TextButton::textColourOffId, text.isEmpty() ? palette::kTextPrimary : palette::kAccentCyan);
 }
 
 // ============================================================================
@@ -196,11 +204,45 @@ void FormantAiCard::resized()
     preserveBtn_.setBounds(top.removeFromLeft(110));
     aiModeBadge_.setBounds(top);
 
-    r.removeFromTop(18);
+    vadArea_ = r.removeFromBottom(40);
+    r.removeFromTop(6);
     const int knobW = r.getWidth() / 3;
     formantKnob_.layout(r.removeFromLeft(knobW));
     aiCleanKnob_.layout(r.removeFromLeft(knobW));
     warmthKnob_.layout(r);
+}
+
+void FormantAiCard::setVoiceActivity(float probability)
+{
+    const float v = juce::jlimit(0.0f, 1.0f, probability);
+    const float smoothed = voiceActivity_ + (v - voiceActivity_) * 0.35f;
+    if (std::abs(smoothed - voiceActivity_) > 0.002f)
+    {
+        voiceActivity_ = smoothed;
+        repaint(vadArea_);
+    }
+}
+
+void FormantAiCard::paint(juce::Graphics& g)
+{
+    ModuleCardBase::paint(g);
+    if (vadArea_.isEmpty())
+        return;
+    auto a = vadArea_.toFloat();
+    g.setColour(palette::kTextSecondary);
+    g.setFont(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)));
+    g.drawText(core::Localization::instance().get(core::TextKey::VoiceActivity), a.removeFromTop(18.0f),
+               juce::Justification::centredLeft, true);
+    auto bar = a.removeFromTop(12.0f);
+    g.setColour(palette::kPanelElevated);
+    g.fillRoundedRectangle(bar, 4.0f);
+    auto fill = bar.withWidth(bar.getWidth() * voiceActivity_);
+    if (fill.getWidth() > 1.0f)
+    {
+        juce::ColourGradient grad(palette::kAccentCyan, bar.getX(), 0.0f, palette::kElectricBlue, bar.getRight(), 0.0f, false);
+        g.setGradientFill(grad);
+        g.fillRoundedRectangle(fill, 4.0f);
+    }
 }
 
 // ============================================================================

@@ -110,7 +110,23 @@ bool Localization::loadOverridesFromDirectory(const juce::File& i18nDir)
         "cpu_load", "no_signal",
         "update_check", "update_checking", "update_available", "update_up_to_date",
         "update_error", "update_check_now", "update_auto_check", "update_download_install",
-        "update_open_releases"
+        "update_open_releases",
+        "assistant_button",
+        "assistant_listening",
+        "assistant_applied",
+        "assistant_not_enough",
+        "assistant_undo",
+        "assistant_cancel",
+        "assistant_restart",
+        "assistant_hint",
+        "key_detect",
+        "key_listening",
+        "key_applied",
+        "key_failed",
+        "key_hint",
+        "major_word",
+        "minor_word",
+        "voice_activity"
     }};
 
     bool loadedAny = false;
@@ -147,7 +163,7 @@ void Localization::initBuiltinStrings()
 
     // 1. FRANÇAIS (Langue initiale principale)
     set(Language::French, TextKey::AppTitle,            "YO WELL");
-    set(Language::French, TextKey::AppSubtitle,         "Professional Vocal Studio");
+    set(Language::French, TextKey::AppSubtitle,         "Studio vocal intelligent");
     set(Language::French, TextKey::Slogan,              "Your Voice. Your Identity. Your Sound.");
     set(Language::French, TextKey::Bypass,              "Bypass");
     set(Language::French, TextKey::Active,              "ACTIF");
@@ -160,21 +176,21 @@ void Localization::initBuiltinStrings()
     set(Language::French, TextKey::PresetAiryPop,       "Pop Aérée");
     set(Language::French, TextKey::PresetAfroMelodic,   "Afro / Mélodique");
     set(Language::French, TextKey::PresetCleanPodcast,  "Podcast / Voix Claire");
-    set(Language::French, TextKey::SectionPitchScale,   "JUSTESSE & GAMME");
+    set(Language::French, TextKey::SectionPitchScale,   "Justesse & gamme");
     set(Language::French, TextKey::PitchEnable,         "Correction");
     set(Language::French, TextKey::KeyRoot,             "Tonalité");
     set(Language::French, TextKey::ScaleType,           "Gamme");
     set(Language::French, TextKey::RetuneSpeed,         "Vitesse");
     set(Language::French, TextKey::Humanize,            "Humaniser");
     set(Language::French, TextKey::CorrectionAmount,    "Intensité");
-    set(Language::French, TextKey::SectionFormantAi,    "FORMANT & IA VOCALE");
+    set(Language::French, TextKey::SectionFormantAi,    "Formant & IA vocale");
     set(Language::French, TextKey::FormantShift,        "Formant");
     set(Language::French, TextKey::FormantPreserve,     "Préserver");
     set(Language::French, TextKey::AiClean,             "Nettoyage IA");
     set(Language::French, TextKey::AiWarmth,            "Chaleur");
-    set(Language::French, TextKey::AiModeFull,          "IA Complète (x64)");
-    set(Language::French, TextKey::AiModeLite,          "IA Allégée (x86)");
-    set(Language::French, TextKey::SectionVocalStrip,   "CHAÎNE VOCALE");
+    set(Language::French, TextKey::AiModeFull,          "IA neuronale");
+    set(Language::French, TextKey::AiModeLite,          "IA neuronale");
+    set(Language::French, TextKey::SectionVocalStrip,   "Chaîne vocale");
     set(Language::French, TextKey::HpfFreq,             "Coupe-Bas");
     set(Language::French, TextKey::DeEsserThresh,       "Seuil De-Ess");
     set(Language::French, TextKey::DeEsserAmount,       "De-Esser");
@@ -186,7 +202,7 @@ void Localization::initBuiltinStrings()
     set(Language::French, TextKey::CompAttack,          "Attaque");
     set(Language::French, TextKey::CompRelease,         "Relâche");
     set(Language::French, TextKey::CompMakeup,          "Gain Comp");
-    set(Language::French, TextKey::SectionIoMix,        "NIVEAUX & MIX");
+    set(Language::French, TextKey::SectionIoMix,        "Niveaux & mix");
     set(Language::French, TextKey::InputGain,           "Entrée");
     set(Language::French, TextKey::OutputGain,          "Sortie");
     set(Language::French, TextKey::DryWetMix,           "Mix");
@@ -208,7 +224,7 @@ void Localization::initBuiltinStrings()
 
     // 2. ENGLISH
     set(Language::English, TextKey::AppTitle,            "YO WELL");
-    set(Language::English, TextKey::AppSubtitle,         "Professional Vocal Studio");
+    set(Language::English, TextKey::AppSubtitle,         "Smart vocal studio");
     set(Language::English, TextKey::Slogan,              "Your Voice. Your Identity. Your Sound.");
     set(Language::English, TextKey::Bypass,              "Bypass");
     set(Language::English, TextKey::Active,              "ACTIVE");
@@ -221,21 +237,21 @@ void Localization::initBuiltinStrings()
     set(Language::English, TextKey::PresetAiryPop,       "Airy Pop");
     set(Language::English, TextKey::PresetAfroMelodic,   "Afro / Melodic");
     set(Language::English, TextKey::PresetCleanPodcast,  "Podcast / Clean");
-    set(Language::English, TextKey::SectionPitchScale,   "PITCH & SCALE");
+    set(Language::English, TextKey::SectionPitchScale,   "Pitch & scale");
     set(Language::English, TextKey::PitchEnable,         "Pitch Tune");
     set(Language::English, TextKey::KeyRoot,             "Key");
     set(Language::English, TextKey::ScaleType,           "Scale");
     set(Language::English, TextKey::RetuneSpeed,         "Retune");
     set(Language::English, TextKey::Humanize,            "Humanize");
     set(Language::English, TextKey::CorrectionAmount,    "Amount");
-    set(Language::English, TextKey::SectionFormantAi,    "FORMANT & VOCAL AI");
+    set(Language::English, TextKey::SectionFormantAi,    "Formant & vocal AI");
     set(Language::English, TextKey::FormantShift,        "Formant");
     set(Language::English, TextKey::FormantPreserve,     "Preserve");
     set(Language::English, TextKey::AiClean,             "AI Clean");
     set(Language::English, TextKey::AiWarmth,            "Warmth");
-    set(Language::English, TextKey::AiModeFull,          "Full AI (x64)");
-    set(Language::English, TextKey::AiModeLite,          "Lite AI (x86)");
-    set(Language::English, TextKey::SectionVocalStrip,   "VOCAL STRIP");
+    set(Language::English, TextKey::AiModeFull,          "Neural AI");
+    set(Language::English, TextKey::AiModeLite,          "Neural AI");
+    set(Language::English, TextKey::SectionVocalStrip,   "Vocal strip");
     set(Language::English, TextKey::HpfFreq,             "High-Pass");
     set(Language::English, TextKey::DeEsserThresh,       "De-Ess Thresh");
     set(Language::English, TextKey::DeEsserAmount,       "De-Esser");
@@ -247,7 +263,7 @@ void Localization::initBuiltinStrings()
     set(Language::English, TextKey::CompAttack,          "Attack");
     set(Language::English, TextKey::CompRelease,         "Release");
     set(Language::English, TextKey::CompMakeup,          "Makeup");
-    set(Language::English, TextKey::SectionIoMix,        "I/O & MIX");
+    set(Language::English, TextKey::SectionIoMix,        "Levels & mix");
     set(Language::English, TextKey::InputGain,           "Input");
     set(Language::English, TextKey::OutputGain,          "Output");
     set(Language::English, TextKey::DryWetMix,           "Mix");
@@ -294,8 +310,8 @@ void Localization::initBuiltinStrings()
     set(Language::Arabic, TextKey::FormantPreserve,     "حفظ الطابع");
     set(Language::Arabic, TextKey::AiClean,             "تنظيف ذكي");
     set(Language::Arabic, TextKey::AiWarmth,            "دفء الصوت");
-    set(Language::Arabic, TextKey::AiModeFull,          "ذكاء كامل (x64)");
-    set(Language::Arabic, TextKey::AiModeLite,          "ذكاء خفيف (x86)");
+    set(Language::Arabic, TextKey::AiModeFull,          "ذكاء عصبي");
+    set(Language::Arabic, TextKey::AiModeLite,          "ذكاء عصبي");
     set(Language::Arabic, TextKey::SectionVocalStrip,   "معالجة الصوت");
     set(Language::Arabic, TextKey::HpfFreq,             "قطع التردد المنخفض");
     set(Language::Arabic, TextKey::DeEsserThresh,       "عتبة الصفير");
@@ -411,6 +427,56 @@ void Localization::initBuiltinStrings()
     set(Language::Wolof, TextKey::OutputGain,           "Génniit");
     set(Language::Wolof, TextKey::DryWetMix,            "Boole");
     set(Language::Wolof, TextKey::DetectedNote,         "Note");
+
+    // 1.1: assistant, automatic key, neural AI
+    set(Language::French, TextKey::AssistantButton, "Assistant IA");
+    set(Language::French, TextKey::AssistantListening, "Écoute de la voix… {p} %");
+    set(Language::French, TextKey::AssistantApplied, "Voix réglée par l'IA");
+    set(Language::French, TextKey::AssistantNotEnough, "Pas assez de voix entendue");
+    set(Language::French, TextKey::AssistantUndo, "Annuler les réglages de l'IA");
+    set(Language::French, TextKey::AssistantCancel, "Arrêter l'écoute");
+    set(Language::French, TextKey::AssistantRestart, "Relancer l'assistant");
+    set(Language::French, TextKey::AssistantHint, "Lancez la lecture : l'assistant écoute la voix une douzaine de secondes, puis règle tout seul le niveau, le nettoyage IA, le coupe-bas, l'EQ, le de-esser, le compresseur et la tonalité.");
+    set(Language::French, TextKey::KeyDetect, "Tonalité auto");
+    set(Language::French, TextKey::KeyListening, "Chantez… {p} %");
+    set(Language::French, TextKey::KeyApplied, "Trouvée : {k}");
+    set(Language::French, TextKey::KeyFailed, "Pas trouvée, chantez plus longtemps");
+    set(Language::French, TextKey::KeyHint, "Chantez ou lancez la lecture : YO WELL trouve la tonalité et la gamme du morceau et règle la correction.");
+    set(Language::French, TextKey::MajorWord, "majeur");
+    set(Language::French, TextKey::MinorWord, "mineur");
+    set(Language::English, TextKey::AssistantButton, "AI Assistant");
+    set(Language::English, TextKey::AssistantListening, "Listening to the voice… {p} %");
+    set(Language::English, TextKey::AssistantApplied, "Voice set by the AI");
+    set(Language::English, TextKey::AssistantNotEnough, "Not enough voice heard");
+    set(Language::English, TextKey::AssistantUndo, "Undo the AI settings");
+    set(Language::English, TextKey::AssistantCancel, "Stop listening");
+    set(Language::English, TextKey::AssistantRestart, "Run the assistant again");
+    set(Language::English, TextKey::AssistantHint, "Start playback: the assistant listens to the voice for about twelve seconds, then sets the level, AI cleaning, low cut, EQ, de-esser, compressor and key by itself.");
+    set(Language::English, TextKey::KeyDetect, "Auto key");
+    set(Language::English, TextKey::KeyListening, "Sing… {p} %");
+    set(Language::English, TextKey::KeyApplied, "Found: {k}");
+    set(Language::English, TextKey::KeyFailed, "Not found, sing a little longer");
+    set(Language::English, TextKey::KeyHint, "Sing or start playback: YO WELL finds the key and scale of the song and sets the correction.");
+    set(Language::English, TextKey::MajorWord, "major");
+    set(Language::English, TextKey::MinorWord, "minor");
+    set(Language::Arabic, TextKey::AssistantButton, "المساعد الذكي");
+    set(Language::Arabic, TextKey::AssistantListening, "جارٍ الاستماع… {p}٪");
+    set(Language::Arabic, TextKey::AssistantApplied, "تم ضبط الصوت");
+    set(Language::Arabic, TextKey::AssistantNotEnough, "لم يُسمع صوت كافٍ");
+    set(Language::Arabic, TextKey::AssistantUndo, "إلغاء ضبط الذكاء الاصطناعي");
+    set(Language::Arabic, TextKey::AssistantCancel, "إيقاف الاستماع");
+    set(Language::Arabic, TextKey::AssistantRestart, "إعادة تشغيل المساعد");
+    set(Language::Arabic, TextKey::AssistantHint, "شغّل التسجيل: يستمع المساعد إلى الصوت نحو اثنتي عشرة ثانية ثم يضبط المستوى والتنظيف والفلتر والمعادل ومزيل الصفير والضاغط والنغمة تلقائياً.");
+    set(Language::Arabic, TextKey::KeyDetect, "نغمة تلقائية");
+    set(Language::Arabic, TextKey::KeyListening, "غنِّ… {p}٪");
+    set(Language::Arabic, TextKey::KeyApplied, "النغمة: {k}");
+    set(Language::Arabic, TextKey::KeyFailed, "لم تُحدد، غنِّ مدة أطول");
+    set(Language::Arabic, TextKey::KeyHint, "غنِّ أو شغّل التسجيل: يجد YO WELL نغمة الأغنية وسلمها ويضبط التصحيح.");
+    set(Language::Arabic, TextKey::MajorWord, "كبير");
+    set(Language::Arabic, TextKey::MinorWord, "صغير");
+    set(Language::French, TextKey::VoiceActivity, "Voix détectée par l'IA");
+    set(Language::English, TextKey::VoiceActivity, "Voice detected by the AI");
+    set(Language::Arabic, TextKey::VoiceActivity, "صوت يكتشفه الذكاء الاصطناعي");
 }
 
 } // namespace yowell::core

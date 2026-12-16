@@ -10,13 +10,23 @@ YoWellLookAndFeel::YoWellLookAndFeel()
     setColour(juce::ComboBox::backgroundColourId, palette::kPanelElevated);
     setColour(juce::ComboBox::textColourId, palette::kTextPrimary);
     setColour(juce::ComboBox::outlineColourId, palette::kBorderSubtle);
-    setColour(juce::ComboBox::arrowColourId, palette::kTextSecondary);
+    setColour(juce::ComboBox::arrowColourId, palette::kElectricBlue);
     setColour(juce::PopupMenu::backgroundColourId, palette::kPanelBg);
     setColour(juce::PopupMenu::textColourId, palette::kTextPrimary);
-    setColour(juce::PopupMenu::highlightedBackgroundColourId, palette::kElectricBlue.withAlpha(0.25f));
-    setColour(juce::PopupMenu::highlightedTextColourId, palette::kTextPrimary);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, palette::kElectricBlue.withAlpha(0.85f));
+    setColour(juce::PopupMenu::highlightedTextColourId, palette::kBgDeep);
+    setColour(juce::PopupMenu::headerTextColourId, palette::kElectricBlue);
+    setColour(juce::TextButton::buttonColourId, palette::kPanelElevated);
+    setColour(juce::TextButton::textColourOffId, palette::kTextPrimary);
+    setColour(juce::TextButton::textColourOnId, palette::kBgDeep);
+    setColour(juce::ToggleButton::textColourId, palette::kTextPrimary);
+    setColour(juce::TextEditor::backgroundColourId, palette::kPanelElevated);
+    setColour(juce::TextEditor::textColourId, palette::kTextPrimary);
     setColour(juce::Slider::textBoxTextColourId, palette::kTextSecondary);
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    setColour(juce::TooltipWindow::backgroundColourId, palette::kPanelElevated);
+    setColour(juce::TooltipWindow::textColourId, palette::kTextPrimary);
+    setColour(juce::TooltipWindow::outlineColourId, palette::kElectricBlue.withAlpha(0.6f));
 }
 
 void YoWellLookAndFeel::drawRotarySlider(juce::Graphics& g,
@@ -26,44 +36,46 @@ void YoWellLookAndFeel::drawRotarySlider(juce::Graphics& g,
                                          float rotaryEndAngle,
                                          juce::Slider& slider)
 {
+    // KoraVox knob: thick track, value arc (from the centre for +/- parameters), shaded body
     const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
-                                               static_cast<float>(width), static_cast<float>(height)).reduced(4.0f);
-    const float radius = (std::min)(bounds.getWidth(), bounds.getHeight()) * 0.5f;
-    const auto center = bounds.getCentre();
-    const float angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+                                               static_cast<float>(width), static_cast<float>(height)).reduced(3.0f);
+    const float r = (std::min)(bounds.getWidth(), bounds.getHeight()) * 0.5f;
+    const auto c = bounds.getCentre();
+    const float lw = (std::max)(2.5f, r * 0.16f);
+    const float arcR = r - lw * 0.5f;
+    const auto acc = slider.findColour(juce::Slider::rotarySliderFillColourId);
+    const bool enabled = slider.isEnabled();
 
-    const auto accent = slider.findColour(juce::Slider::rotarySliderFillColourId, true);
-    const auto arcColour = accent.isTransparent() ? palette::kElectricBlue : accent;
-
-    // Subtle track arc
     juce::Path bgArc;
-    bgArc.addCentredArc(center.x, center.y, radius - 2.0f, radius - 2.0f,
-                        0.0f, rotaryStartAngle, rotaryEndAngle, true);
+    bgArc.addCentredArc(c.x, c.y, arcR, arcR, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
     g.setColour(palette::kBorderSubtle);
-    g.strokePath(bgArc, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.strokePath(bgArc, juce::PathStrokeType(lw, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Active value arc
-    if (sliderPos > 0.001f)
+    const auto range = slider.getRange();
+    const bool bipolar = range.getStart() < 0.0 && range.getEnd() > 0.0;
+    float from = rotaryStartAngle;
+    if (bipolar)
+        from = rotaryStartAngle + (rotaryEndAngle - rotaryStartAngle) * static_cast<float>(slider.valueToProportionOfLength(0.0));
+    const float to = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+    if (std::abs(to - from) > 0.001f)
     {
         juce::Path valArc;
-        valArc.addCentredArc(center.x, center.y, radius - 2.0f, radius - 2.0f,
-                             0.0f, rotaryStartAngle, angle, true);
-        g.setColour(arcColour);
-        g.strokePath(valArc, juce::PathStrokeType(2.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        valArc.addCentredArc(c.x, c.y, arcR, arcR, 0.0f, (std::min)(from, to), (std::max)(from, to), true);
+        g.setColour(enabled ? acc : acc.withSaturation(0.1f).withAlpha(0.5f));
+        g.strokePath(valArc, juce::PathStrokeType(lw, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
-    // Minimalist inner knob body
-    const float innerR = radius * 0.68f;
-    g.setColour(palette::kPanelElevated);
-    g.fillEllipse(center.x - innerR, center.y - innerR, innerR * 2.0f, innerR * 2.0f);
-    g.setColour(palette::kBorderSubtle.brighter(0.15f));
-    g.drawEllipse(center.x - innerR, center.y - innerR, innerR * 2.0f, innerR * 2.0f, 1.0f);
+    const float kr = arcR - lw * 1.2f;
+    juce::ColourGradient grad(palette::kPanelElevated.brighter(0.25f), c.x, c.y - kr, palette::kBgDeep, c.x, c.y + kr, false);
+    g.setGradientFill(grad);
+    g.fillEllipse(c.x - kr, c.y - kr, kr * 2.0f, kr * 2.0f);
+    g.setColour(palette::kBorderSubtle.brighter(0.2f));
+    g.drawEllipse(c.x - kr, c.y - kr, kr * 2.0f, kr * 2.0f, 1.0f);
 
-    // Crisp pointer dot/line
-    juce::Path pointer;
-    pointer.addRoundedRectangle(-1.2f, -innerR + 2.5f, 2.4f, innerR * 0.45f, 1.0f);
+    const auto p1 = c.getPointOnCircumference(kr * 0.25f, to);
+    const auto p2 = c.getPointOnCircumference(kr * 0.9f, to);
     g.setColour(palette::kTextPrimary);
-    g.fillPath(pointer, juce::AffineTransform::rotation(angle).translated(center.x, center.y));
+    g.drawLine({ p1, p2 }, (std::max)(1.8f, r * 0.08f));
 }
 
 void YoWellLookAndFeel::drawToggleButton(juce::Graphics& g,
@@ -71,31 +83,19 @@ void YoWellLookAndFeel::drawToggleButton(juce::Graphics& g,
                                          bool shouldDrawButtonAsHighlighted,
                                          bool)
 {
-    const auto bounds = button.getLocalBounds().toFloat();
+    // KoraVox switch: framed button with a LED
+    auto r = button.getLocalBounds().toFloat().reduced(1.0f);
     const bool on = button.getToggleState();
-
-    const float pillW = 32.0f;
-    const float pillH = 16.0f;
-    const float pillX = bounds.getX() + 2.0f;
-    const float pillY = bounds.getCentreY() - pillH * 0.5f;
-    const juce::Rectangle<float> pillRect(pillX, pillY, pillW, pillH);
-
-    g.setColour(on ? palette::kElectricBlue.withAlpha(shouldDrawButtonAsHighlighted ? 0.95f : 0.85f)
-                   : palette::kPanelElevated);
-    g.fillRoundedRectangle(pillRect, pillH * 0.5f);
-    g.setColour(on ? palette::kElectricGlow : palette::kBorderSubtle);
-    g.drawRoundedRectangle(pillRect, pillH * 0.5f, 1.0f);
-
-    const float thumbD = pillH - 4.0f;
-    const float thumbX = on ? (pillRect.getRight() - thumbD - 2.0f) : (pillRect.getX() + 2.0f);
-    g.setColour(palette::kTextPrimary);
-    g.fillEllipse(thumbX, pillY + 2.0f, thumbD, thumbD);
-
+    g.setColour(on ? palette::kElectricBlue.withAlpha(0.18f) : palette::kPanelElevated);
+    g.fillRoundedRectangle(r, 6.0f);
+    g.setColour(on ? palette::kElectricBlue : (shouldDrawButtonAsHighlighted ? palette::kTextSecondary : palette::kBorderSubtle));
+    g.drawRoundedRectangle(r, 6.0f, 1.2f);
+    const auto led = r.removeFromLeft(r.getHeight()).reduced(r.getHeight() * 0.3f);
+    g.setColour(on ? palette::kElectricBlue : palette::kBorderSubtle.brighter(0.3f));
+    g.fillEllipse(led);
     g.setColour(on ? palette::kTextPrimary : palette::kTextSecondary);
-    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::plain)));
-    g.drawText(button.getButtonText(),
-               bounds.withLeft(pillRect.getRight() + 8.0f),
-               juce::Justification::centredLeft, true);
+    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+    g.drawText(button.getButtonText(), r.reduced(2.0f, 0.0f), juce::Justification::centredLeft, true);
 }
 
 void YoWellLookAndFeel::drawComboBox(juce::Graphics& g,
@@ -104,39 +104,75 @@ void YoWellLookAndFeel::drawComboBox(juce::Graphics& g,
                                      int, int, int, int,
                                      juce::ComboBox& box)
 {
-    const auto rect = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)).reduced(0.5f);
+    const auto r = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)).reduced(0.5f);
     g.setColour(palette::kPanelElevated);
-    g.fillRoundedRectangle(rect, 6.0f);
-    g.setColour(box.hasKeyboardFocus(true) ? palette::kElectricBlue : palette::kBorderSubtle);
-    g.drawRoundedRectangle(rect, 6.0f, 1.0f);
-
+    g.fillRoundedRectangle(r, 5.0f);
+    g.setColour(box.hasKeyboardFocus(false) ? palette::kElectricBlue : palette::kBorderSubtle);
+    g.drawRoundedRectangle(r, 5.0f, 1.0f);
     juce::Path arrow;
-    const float ax = static_cast<float>(width) - 14.0f;
-    const float ay = static_cast<float>(height) * 0.5f - 2.0f;
-    arrow.startNewSubPath(ax - 3.5f, ay);
-    arrow.lineTo(ax, ay + 4.0f);
-    arrow.lineTo(ax + 3.5f, ay);
-    g.setColour(palette::kTextSecondary);
-    g.strokePath(arrow, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    const float ax = static_cast<float>(width) - 14.0f, ay = static_cast<float>(height) * 0.5f;
+    arrow.addTriangle(ax - 4.0f, ay - 2.0f, ax + 4.0f, ay - 2.0f, ax, ay + 3.0f);
+    g.setColour(palette::kElectricBlue);
+    g.fillPath(arrow);
 }
 
 void YoWellLookAndFeel::drawButtonBackground(juce::Graphics& g,
                                              juce::Button& button,
-                                             const juce::Colour& backgroundColour,
-                                             bool shouldDrawButtonAsHighlighted,
-                                             bool shouldDrawButtonAsDown)
+                                             const juce::Colour&,
+                                             bool hi,
+                                             bool down)
 {
-    auto col = backgroundColour;
-    if (shouldDrawButtonAsDown)
-        col = col.brighter(0.15f);
-    else if (shouldDrawButtonAsHighlighted)
-        col = col.brighter(0.08f);
-
     const auto r = button.getLocalBounds().toFloat().reduced(0.5f);
-    g.setColour(col);
-    g.fillRoundedRectangle(r, 6.0f);
+    if (button.getToggleState()) // highlighted action (assistant listening, bypass...)
+    {
+        const auto base = button.findColour(juce::TextButton::buttonOnColourId);
+        g.setColour(down ? base.darker(0.3f) : (hi ? base.brighter(0.15f) : base));
+        g.fillRoundedRectangle(r, 5.0f);
+        return;
+    }
+    g.setColour(down ? palette::kElectricBlue.withAlpha(0.4f) : (hi ? palette::kPanelElevated.brighter(0.15f) : palette::kPanelElevated));
+    g.fillRoundedRectangle(r, 5.0f);
+    g.setColour(hi ? palette::kElectricBlue : palette::kBorderSubtle);
+    g.drawRoundedRectangle(r, 5.0f, 1.0f);
+}
+
+juce::Label* YoWellLookAndFeel::createSliderTextBox(juce::Slider& slider)
+{
+    auto* l = LookAndFeel_V4::createSliderTextBox(slider);
+    l->setFont(juce::Font(juce::FontOptions(11.5f)));
+    l->setColour(juce::Label::textColourId, palette::kTextSecondary);
+    l->setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    l->setColour(juce::Label::outlineColourId, juce::Colours::transparentBlack);
+    l->setColour(juce::TextEditor::backgroundColourId, palette::kPanelElevated);
+    return l;
+}
+
+juce::Font YoWellLookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight)
+{
+    return juce::Font(juce::FontOptions(juce::jmin(14.0f, static_cast<float>(buttonHeight) * 0.5f), juce::Font::bold));
+}
+
+void YoWellLookAndFeel::drawPopupMenuBackground(juce::Graphics& g, int width, int height)
+{
+    g.fillAll(palette::kPanelBg);
     g.setColour(palette::kBorderSubtle);
-    g.drawRoundedRectangle(r, 6.0f, 1.0f);
+    g.drawRect(0, 0, width, height, 1);
+}
+
+void YoWellLookAndFeel::drawPanel(juce::Graphics& g, juce::Rectangle<float> r, const juce::String& title,
+                                  juce::Colour marker, bool rightToLeft)
+{
+    g.setColour(palette::kPanelBg);
+    g.fillRoundedRectangle(r, 10.0f);
+    g.setColour(palette::kBorderSubtle);
+    g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, 1.0f);
+    const float mx = rightToLeft ? r.getRight() - 16.0f : r.getX() + 12.0f;
+    g.setColour(marker);
+    g.fillRoundedRectangle(mx, r.getY() + 12.0f, 4.0f, 14.0f, 2.0f);
+    g.setColour(palette::kTextPrimary);
+    g.setFont(juce::Font(juce::FontOptions(14.5f, juce::Font::bold)));
+    const auto textArea = juce::Rectangle<float>(r.getX() + 22.0f, r.getY() + 8.0f, r.getWidth() - 44.0f, 22.0f);
+    g.drawText(title, textArea, rightToLeft ? juce::Justification::centredRight : juce::Justification::centredLeft, true);
 }
 
 juce::Path YoWellLookAndFeel::createTuningForkIcon()

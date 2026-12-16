@@ -17,6 +17,8 @@ YoWellAudioProcessorEditor::YoWellAudioProcessorEditor(YoWellAudioProcessor& p)
     setLookAndFeel(&lookAndFeel_);
 
     addAndMakeVisible(headerBar_);
+    headerBar_.onAssistantClicked = [this]() { onAssistantClicked(); };
+    pitchCard_.onKeyDetect = [this]() { onKeyClicked(); };
     addAndMakeVisible(pitchGraph_);
     addAndMakeVisible(spectrum_);
     addAndMakeVisible(pitchCard_);
@@ -35,8 +37,8 @@ YoWellAudioProcessorEditor::YoWellAudioProcessorEditor(YoWellAudioProcessor& p)
     });
 
     setResizable(true, true);
-    setResizeLimits(940, 620, 1600, 1000);
-    setSize(1100, 690);
+    setResizeLimits(980, 640, 1600, 1000);
+    setSize(1120, 700);
 
     headerBar_.syncSelection(processor_.getCurrentProgram());
     lastSyncRevision_ = processor_.getUiSyncRevision();
@@ -55,6 +57,7 @@ void YoWellAudioProcessorEditor::refreshLanguage()
 {
     headerBar_.refreshLocalizedText();
     pitchGraph_.refreshLocalizedText();
+    refreshSmartStatus();
     pitchCard_.refreshLocalizedText();
     formantAiCard_.refreshLocalizedText();
     vocalStripCard_.refreshLocalizedText();
@@ -96,25 +99,136 @@ void YoWellAudioProcessorEditor::timerCallback()
         gotFrame = true;
     }
 
+    formantAiCard_.setVoiceActivity(processor_.getEngine().getDenoiser().getVoiceProbability());
+
     if (gotFrame)
     {
         ioMixCard_.updateLevels(latestTelemetry_.inputPeakDb, latestTelemetry_.outputPeakDb);
     }
     spectrum_.update(processor_.getEngine().getSpectrumAnalyzer(), latestTelemetry_);
+
+    if (++smartTick_ >= 5)
+    {
+        smartTick_ = 0;
+        refreshSmartStatus();
+    }
+}
+
+juce::String YoWellAudioProcessorEditor::keyName(int key, bool minor) const
+{
+    auto& loc = core::Localization::instance();
+    static const char* fr[] = { "Do", "Do#", "R\xc3\xa9", "Mib", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Sib", "Si" };
+    static const char* en[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B" };
+    const int k = ((key % 12) + 12) % 12;
+    const bool french = loc.getLanguage() == core::Language::French;
+    return juce::String::fromUTF8(french ? fr[k] : en[k]) + " "
+         + loc.get(minor ? core::TextKey::MinorWord : core::TextKey::MajorWord);
+}
+
+void YoWellAudioProcessorEditor::refreshSmartStatus()
+{
+    auto& loc = core::Localization::instance();
+    auto& smart = processor_.getSmart();
+    const auto st = smart.getState();
+    const auto pct = juce::String(juce::roundToInt(smart.getProgress() * 100.0f));
+    using S = SmartController::State;
+
+    switch (st)
+    {
+        case S::Listening:
+            headerBar_.setAssistantStatus(loc.get(core::TextKey::AssistantListening).replace("{p}", pct), true, false);
+            pitchCard_.setKeyStatus({}, false);
+            break;
+        case S::Applied:
+            headerBar_.setAssistantStatus(juce::String::fromUTF8("\xe2\x9c\x93 ") + loc.get(core::TextKey::AssistantApplied), false, true);
+            pitchCard_.setKeyStatus(smart.getFoundKey() >= 0
+                                        ? loc.get(core::TextKey::KeyApplied).replace("{k}", keyName(smart.getFoundKey(), smart.getFoundMinor()))
+                                        : juce::String(), false);
+            break;
+        case S::NotEnough:
+            headerBar_.setAssistantStatus(loc.get(core::TextKey::AssistantNotEnough), false, false);
+            break;
+        case S::KeyListening:
+            headerBar_.setAssistantStatus({}, false, false);
+            pitchCard_.setKeyStatus(loc.get(core::TextKey::KeyListening).replace("{p}", pct), true);
+            break;
+        case S::KeyApplied:
+            headerBar_.setAssistantStatus({}, false, false);
+            pitchCard_.setKeyStatus(loc.get(core::TextKey::KeyApplied).replace("{k}", keyName(smart.getFoundKey(), smart.getFoundMinor())), false);
+            break;
+        case S::KeyFailed:
+            headerBar_.setAssistantStatus({}, false, false);
+            pitchCard_.setKeyStatus(loc.get(core::TextKey::KeyFailed), false);
+            break;
+        case S::Idle:
+        default:
+            headerBar_.setAssistantStatus({}, false, false);
+            pitchCard_.setKeyStatus({}, false);
+            break;
+    }
+}
+
+void YoWellAudioProcessorEditor::onAssistantClicked()
+{
+    auto& smart = processor_.getSmart();
+    const auto st = smart.getState();
+    using S = SmartController::State;
+    if (st == S::Listening)
+    {
+        smart.cancel();
+    }
+    else if (st == S::Applied && smart.canUndo())
+    {
+        auto& loc = core::Localization::instance();
+        juce::PopupMenu menu;
+        menu.addItem(1, loc.get(core::TextKey::AssistantRestart));
+        menu.addItem(2, loc.get(core::TextKey::AssistantUndo));
+        juce::Component::SafePointer<YoWellAudioProcessorEditor> safeThis(this);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&headerBar_.getAssistantButton()),
+                           [safeThis](int choice)
+                           {
+                               if (safeThis == nullptr || choice == 0)
+                                   return;
+                               auto& sm = safeThis->processor_.getSmart();
+                               if (choice == 1) sm.startAssistant();
+                               else sm.undoAssistant();
+                               safeThis->refreshSmartStatus();
+                           });
+        return;
+    }
+    else
+    {
+        smart.startAssistant();
+    }
+    refreshSmartStatus();
+}
+
+void YoWellAudioProcessorEditor::onKeyClicked()
+{
+    auto& smart = processor_.getSmart();
+    if (smart.getState() == SmartController::State::KeyListening)
+        smart.cancel();
+    else
+        smart.startKeyDetection();
+    refreshSmartStatus();
 }
 
 void YoWellAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(ui::palette::kBgDeep);
+    juce::ColourGradient bg(ui::palette::kBgDeep.brighter(0.05f), 0.0f, 0.0f,
+                            ui::palette::kBgDeep, 0.0f, static_cast<float>(getHeight()), false);
+    g.setGradientFill(bg);
+    g.fillAll();
 }
 
 void YoWellAudioProcessorEditor::resized()
 {
     auto r = getLocalBounds();
-    headerBar_.setBounds(r.removeFromTop(56));
+    headerBar_.setBounds(r.removeFromTop(64));
 
-    auto main = r.reduced(14);
-    auto visualRow = main.removeFromTop(215);
+    auto main = r.reduced(10);
+    main.removeFromTop(2);
+    auto visualRow = main.removeFromTop(juce::jmax(180, main.getHeight() - 360));
     const int graphW = static_cast<int>(visualRow.getWidth() * 0.70f);
     pitchGraph_.setBounds(visualRow.removeFromLeft(graphW));
     visualRow.removeFromLeft(10);

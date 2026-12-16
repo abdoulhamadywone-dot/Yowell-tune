@@ -80,6 +80,22 @@ enum class TextKey : int
     UpdateAutoCheck,
     UpdateDownloadInstall,
     UpdateOpenReleases,
+    AssistantButton,
+    AssistantListening,
+    AssistantApplied,
+    AssistantNotEnough,
+    AssistantUndo,
+    AssistantCancel,
+    AssistantRestart,
+    AssistantHint,
+    KeyDetect,
+    KeyListening,
+    KeyApplied,
+    KeyFailed,
+    KeyHint,
+    MajorWord,
+    MinorWord,
+    VoiceActivity,
     Count
 };
 

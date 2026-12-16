@@ -17,10 +17,10 @@ YoWellAudioProcessor::YoWellAudioProcessor()
       apvts_(*this, nullptr, "YOWELL_STATE", core::createParameterLayout())
 {
     cacheParameterPointers();
-    loadAssetsAndOptionalAiModel();
+    loadAssets();
 }
 
-void YoWellAudioProcessor::loadAssetsAndOptionalAiModel()
+void YoWellAudioProcessor::loadAssets()
 {
     static std::once_flag sI18nOnce;
     const auto exeFile = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
@@ -42,27 +42,6 @@ void YoWellAudioProcessor::loadAssetsAndOptionalAiModel()
                 break;
         }
     });
-
-#if defined(YOWELL_HAS_ONNX) && YOWELL_HAS_ONNX
-    const juce::String modelName = core::kIsX86
-        ? "yowell_cleaner_x86_int8.onnx"
-        : "yowell_cleaner_x64_fp32.onnx";
-    const juce::File modelCandidates[] = {
-        exeFile.getParentDirectory().getChildFile("assets/models").getChildFile(modelName),
-        exeFile.getParentDirectory().getParentDirectory().getChildFile("assets/models").getChildFile(modelName),
-        modFile.getParentDirectory().getChildFile("assets/models").getChildFile(modelName),
-        juce::File::getSpecialLocation(juce::File::commonApplicationDataDirectory)
-            .getChildFile("Yo Well Audio/YO WELL/assets/models").getChildFile(modelName)
-    };
-    for (const auto& mf : modelCandidates)
-    {
-        if (mf.existsAsFile())
-        {
-            engine_.getAiProcessor().loadModelAsync(mf.getFullPathName().toStdString());
-            break;
-        }
-    }
-#endif
 }
 
 void YoWellAudioProcessor::cacheParameterPointers()
@@ -114,9 +93,11 @@ void YoWellAudioProcessor::releaseResources()
 bool YoWellAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     const auto out = layouts.getMainOutputChannelSet();
+    const auto in = layouts.getMainInputChannelSet();
     if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
         return false;
-    return layouts.getMainInputChannelSet() == out;
+    // mono -> mono, stereo -> stereo, and mono -> stereo (mono vocal on a stereo insert)
+    return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
 }
 #endif
 
@@ -128,15 +109,14 @@ dsp::EngineParams YoWellAudioProcessor::readCurrentParams() const noexcept
     ep.outputGainDb         = pOutputGain_->load(std::memory_order_relaxed);
     ep.dryWetMix            = pDryWetMix_->load(std::memory_order_relaxed);
 
-    ep.quantizer.enabled          = pPitchEnable_->load(std::memory_order_relaxed) >= 0.5f;
-    ep.quantizer.keyRoot          = static_cast<int>(pKeyRoot_->load(std::memory_order_relaxed));
-    ep.quantizer.scale            = static_cast<dsp::ScaleType>(static_cast<int>(pScaleType_->load(std::memory_order_relaxed)));
-    ep.quantizer.retuneSpeedMs    = pRetuneSpeed_->load(std::memory_order_relaxed);
-    ep.quantizer.humanize         = pHumanize_->load(std::memory_order_relaxed);
-    ep.quantizer.correctionAmount = pCorrectionAmt_->load(std::memory_order_relaxed);
-
-    ep.formantShiftSt       = pFormantShift_->load(std::memory_order_relaxed);
-    ep.formantPreserve      = pFormantPreserve_->load(std::memory_order_relaxed) >= 0.5f;
+    ep.corrector.enabled          = pPitchEnable_->load(std::memory_order_relaxed) >= 0.5f;
+    ep.corrector.keyRoot          = static_cast<int>(pKeyRoot_->load(std::memory_order_relaxed));
+    ep.corrector.scale            = static_cast<dsp::ScaleType>(static_cast<int>(pScaleType_->load(std::memory_order_relaxed)));
+    ep.corrector.retuneMs         = pRetuneSpeed_->load(std::memory_order_relaxed);
+    ep.corrector.humanize         = pHumanize_->load(std::memory_order_relaxed) * 0.01f;
+    ep.corrector.correction       = pCorrectionAmt_->load(std::memory_order_relaxed) * 0.01f;
+    ep.corrector.formantSt        = pFormantShift_->load(std::memory_order_relaxed);
+    ep.corrector.formantPreserve  = pFormantPreserve_->load(std::memory_order_relaxed) >= 0.5f;
     ep.aiCleanAmount        = pAiClean_->load(std::memory_order_relaxed);
 
     ep.vocalChain.hpfFreqHz       = pHpfFreq_->load(std::memory_order_relaxed);
@@ -161,7 +141,12 @@ void YoWellAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::
     const int totalIn = getTotalNumInputChannels();
     const int totalOut = getTotalNumOutputChannels();
     for (int ch = totalIn; ch < totalOut; ++ch)
-        buffer.clear(ch, 0, buffer.getNumSamples());
+    {
+        if (totalIn == 1)
+            buffer.copyFrom(ch, 0, buffer, 0, 0, buffer.getNumSamples()); // mono voice on both sides
+        else
+            buffer.clear(ch, 0, buffer.getNumSamples());
+    }
 
     const int numSamples = buffer.getNumSamples();
     if (numSamples <= 0 || totalOut <= 0)

@@ -17,7 +17,7 @@
       "binaryDir": "${sourceDir}/build/x64",
       "cacheVariables": {
         "YOWELL_BUILD_TESTS": "ON",
-        "YOWELL_ENABLE_ONNX": "ON"
+        "YOWELL_BUILD_HOSTTEST": "ON"
       }
     },
     {
@@ -31,7 +31,7 @@
       "binaryDir": "${sourceDir}/build/x86",
       "cacheVariables": {
         "YOWELL_BUILD_TESTS": "ON",
-        "YOWELL_ENABLE_ONNX": "ON"
+        "YOWELL_BUILD_HOSTTEST": "ON"
       }
     },
     {

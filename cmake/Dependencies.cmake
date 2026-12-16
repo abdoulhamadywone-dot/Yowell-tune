@@ -25,25 +25,4 @@ else()
     message(FATAL_ERROR "JUCE not found. Provide -DYOWELL_JUCE_DIR=<path> or enable -DYOWELL_FETCH_JUCE=ON.")
 endif()
 
-# 2. Optional ONNX Runtime (MIT License)
-# Supports separate x64 (full) and x86 (Win32) SDK drops.
-# If YOWELL_ONNXRUNTIME_DIR is not provided, YO WELL compiles with the built-in
-# deterministic DSP Vocal Cleaner fallback (zero external DLL dependency).
-set(YOWELL_HAS_ONNX OFF)
-if(YOWELL_ENABLE_ONNX AND YOWELL_ONNXRUNTIME_DIR)
-    set(_ort_include "${YOWELL_ONNXRUNTIME_DIR}/include")
-    set(_ort_lib "${YOWELL_ONNXRUNTIME_DIR}/lib/onnxruntime.lib")
-    if(EXISTS "${_ort_include}/onnxruntime_cxx_api.h" AND EXISTS "${_ort_lib}")
-        add_library(onnxruntime::onnxruntime UNKNOWN IMPORTED)
-        set_target_properties(onnxruntime::onnxruntime PROPERTIES
-            IMPORTED_LOCATION "${_ort_lib}"
-            INTERFACE_INCLUDE_DIRECTORIES "${_ort_include}"
-        )
-        set(YOWELL_HAS_ONNX ON)
-        message(STATUS "[YO WELL] ONNX Runtime (${YOWELL_ARCH_NAME}) enabled from ${YOWELL_ONNXRUNTIME_DIR}")
-    else()
-        message(WARNING "[YO WELL] YOWELL_ONNXRUNTIME_DIR provided (${YOWELL_ONNXRUNTIME_DIR}) but headers/lib missing; using DSP fallback.")
-    endif()
-else()
-    message(STATUS "[YO WELL] ONNX Runtime SDK not configured; building with deterministic DSP Vocal Cleaner backend.")
-endif()
+# 2. Neural denoiser: RNNoise 0.2 (BSD licence), vendored in third_party/rnnoise with its model.

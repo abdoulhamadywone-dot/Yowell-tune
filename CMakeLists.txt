@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(YoWellVocalStudio
-    VERSION 1.0.0
+    VERSION 1.1.0
     DESCRIPTION "YO WELL — Professional Vocal Studio (Your Voice. Your Identity. Your Sound.)"
     LANGUAGES C CXX
 )
@@ -9,16 +9,21 @@ project(YoWellVocalStudio
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    # static runtime: the plugin works on PCs without the Visual C++ redistributable (Cubase 5 era PCs)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
 
 # Export compile commands for tooling
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Options
 option(YOWELL_BUILD_TESTS "Build YO WELL DSP & core unit tests" ON)
-option(YOWELL_ENABLE_ONNX "Enable ONNX Runtime AI backend when SDK is available" ON)
 option(YOWELL_FETCH_JUCE "Fetch JUCE 8 automatically if YOWELL_JUCE_DIR is not provided" ON)
+option(YOWELL_LTO "Link-time optimisation for release builds" ON)
+option(YOWELL_BUILD_HOSTTEST "Build the VST3 host test (loads the plugin like a DAW)" ON)
 set(YOWELL_JUCE_DIR "" CACHE PATH "Optional path to a local JUCE checkout")
-set(YOWELL_ONNXRUNTIME_DIR "" CACHE PATH "Optional path to ONNX Runtime SDK (arch-specific)")
 
 include(cmake/ArchitectureConfig.cmake)
 include(cmake/Dependencies.cmake)
@@ -51,17 +56,56 @@ else()
     target_compile_options(yowell_compile_options INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
+# ------------------------------------------------------------------ Neural denoiser (RNNoise 0.2, BSD)
+set(RNN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/rnnoise")
+add_library(yowell_rnnoise STATIC
+    ${RNN_DIR}/src/denoise.c
+    ${RNN_DIR}/src/rnn.c
+    ${RNN_DIR}/src/pitch.c
+    ${RNN_DIR}/src/kiss_fft.c
+    ${RNN_DIR}/src/celt_lpc.c
+    ${RNN_DIR}/src/nnet.c
+    ${RNN_DIR}/src/nnet_default.c
+    ${RNN_DIR}/src/parse_lpcnet_weights.c
+    ${RNN_DIR}/src/rnnoise_data.c
+    ${RNN_DIR}/src/rnnoise_tables.c
+)
+target_include_directories(yowell_rnnoise PUBLIC "${RNN_DIR}/include" PRIVATE "${RNN_DIR}/src")
+set_target_properties(yowell_rnnoise PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|X86|x86|i[3-6]86)$")
+    # SSE4.1 / AVX2 versions of the network, chosen at run time from the CPU (works on 32 and 64 bits)
+    target_sources(yowell_rnnoise PRIVATE
+        ${RNN_DIR}/src/x86/x86cpu.c
+        ${RNN_DIR}/src/x86/x86_dnn_map.c
+        ${RNN_DIR}/src/x86/nnet_sse4_1.c
+        ${RNN_DIR}/src/x86/nnet_avx2.c)
+    target_compile_definitions(yowell_rnnoise PRIVATE
+        RNN_ENABLE_X86_RTCD CPU_INFO_BY_C)
+    if(MSVC)
+        set_source_files_properties(${RNN_DIR}/src/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+    else()
+        set_source_files_properties(${RNN_DIR}/src/x86/nnet_sse4_1.c PROPERTIES COMPILE_OPTIONS "-msse4.1")
+        set_source_files_properties(${RNN_DIR}/src/x86/nnet_avx2.c PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+    endif()
+endif()
+if(MSVC)
+    target_compile_options(yowell_rnnoise PRIVATE /W0 /O2 /fp:fast)
+    target_compile_definitions(yowell_rnnoise PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+    target_compile_options(yowell_rnnoise PRIVATE -O2 -w)
+    target_link_libraries(yowell_rnnoise PUBLIC m)
+endif()
+
 # Core + DSP + AI + Localization static library (shared across Plugin & Unit Tests)
 add_library(YoWellCore STATIC
     src/core/AutoUpdater.cpp
     src/core/Localization.cpp
-    src/dsp/PitchDetector.cpp
-    src/dsp/ScaleQuantizer.cpp
-    src/dsp/PitchShifter.cpp
+    src/dsp/VoiceCorrector.cpp
     src/dsp/VocalChain.cpp
     src/dsp/SpectrumAnalyzer.cpp
     src/dsp/YoWellEngine.cpp
-    src/ai/VocalAiProcessor.cpp
+    src/ai/NeuralDenoiser.cpp
+    src/ai/VocalAssistant.cpp
 )
 
 target_include_directories(YoWellCore PUBLIC
@@ -70,6 +114,7 @@ target_include_directories(YoWellCore PUBLIC
 
 target_link_libraries(YoWellCore PUBLIC
     yowell_compile_options
+    yowell_rnnoise
     juce::juce_audio_basics
     juce::juce_audio_processors
     juce::juce_dsp
@@ -85,6 +130,7 @@ target_link_libraries(YoWellCore PUBLIC
 target_compile_definitions(YoWellCore PUBLIC
     YOWELL_VERSION_STR="${PROJECT_VERSION}"
     YOWELL_GITHUB_REPO="abdoulhamadywone-dot/Yowell-tune"
+    YOWELL_HAS_ONNX=0
     YOWELL_ARCH_X86=$<BOOL:${YOWELL_ARCH_X86}>
     YOWELL_ARCH_X64=$<BOOL:${YOWELL_ARCH_X64}>
     YOWELL_AI_LITE=$<BOOL:${YOWELL_ARCH_X86}>
@@ -95,12 +141,6 @@ target_compile_definitions(YoWellCore PUBLIC
     JUCE_STRICT_REFCOUNTEDPOINTER=1
 )
 
-if(YOWELL_HAS_ONNX)
-    target_link_libraries(YoWellCore PUBLIC onnxruntime::onnxruntime)
-    target_compile_definitions(YoWellCore PUBLIC YOWELL_HAS_ONNX=1)
-else()
-    target_compile_definitions(YoWellCore PUBLIC YOWELL_HAS_ONNX=0)
-endif()
 
 # JUCE Audio Plugin (Standalone + VST3)
 # Commercial hygiene: VST3 via JUCE built-in VST3 interface (no GPL3 third-party libs)
@@ -126,7 +166,7 @@ juce_add_plugin(YoWellVocalStudio
     PLUGIN_CODE YWVS
     FORMATS VST3 Standalone
     PRODUCT_NAME "${YOWELL_PLUGIN_NAME}"
-    VST3_CATEGORIES "Fx|Pitch Shift|Vocals"
+    VST3_CATEGORIES Fx "Pitch Shift"
 )
 
 juce_generate_juce_header(YoWellVocalStudio)
@@ -134,6 +174,7 @@ juce_generate_juce_header(YoWellVocalStudio)
 target_sources(YoWellVocalStudio PRIVATE
     src/plugin/PluginProcessor.cpp
     src/plugin/PluginEditor.cpp
+    src/plugin/SmartController.cpp
     src/ui/YoWellLookAndFeel.cpp
     src/ui/HeaderBar.cpp
     src/ui/PitchGraphComponent.cpp
@@ -146,9 +187,28 @@ target_link_libraries(YoWellVocalStudio PRIVATE
     juce::juce_audio_utils
     juce::juce_gui_extra
     juce::juce_recommended_config_flags
-    juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags
 )
+if(YOWELL_LTO)
+    target_link_libraries(YoWellVocalStudio PRIVATE juce::juce_recommended_lto_flags)
+endif()
+if(MSVC)
+    target_compile_options(YoWellVocalStudio PRIVATE /utf-8)
+    target_compile_options(YoWellCore PRIVATE /utf-8)
+else()
+    target_compile_options(YoWellVocalStudio PRIVATE -Wno-float-equal)
+    target_compile_options(YoWellCore PRIVATE -Wno-float-equal)
+endif()
+
+# Single-file VST3 next to the bundle: the original VST3 layout, the only one that old hosts
+# such as Cubase 5 (2009) recognise. The installer puts this file in Common Files\VST3.
+if(WIN32)
+    add_custom_command(TARGET YoWellVocalStudio_VST3 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/dist/plugins/${YOWELL_ARCH_NAME}"
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:YoWellVocalStudio_VST3>"
+                "${CMAKE_SOURCE_DIR}/dist/plugins/${YOWELL_ARCH_NAME}/YO WELL.vst3"
+        COMMENT "Single-file VST3 for Cubase 5: dist/plugins/${YOWELL_ARCH_NAME}/YO WELL.vst3")
+endif()
 
 target_compile_definitions(YoWellVocalStudio PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
@@ -165,5 +225,18 @@ if(YOWELL_BUILD_TESTS)
     target_link_libraries(YoWellTests PRIVATE
         YoWellCore
     )
+    if(MSVC)
+        target_compile_options(YoWellTests PRIVATE /utf-8)
+    endif()
     add_test(NAME YoWellCoreUnitTests COMMAND YoWellTests)
+endif()
+
+# VST3 host test: loads the single-file plugin like a DAW, runs audio through it, opens the editor
+if(YOWELL_BUILD_HOSTTEST)
+    juce_add_console_app(YoWellHostTest PRODUCT_NAME "YO WELL Host Test")
+    target_sources(YoWellHostTest PRIVATE tests/HostSmokeTest.cpp)
+    target_compile_definitions(YoWellHostTest PRIVATE
+        JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+    target_link_libraries(YoWellHostTest PRIVATE
+        juce::juce_audio_processors juce::juce_gui_basics juce::juce_recommended_config_flags ${CMAKE_DL_LIBS})
 endif()

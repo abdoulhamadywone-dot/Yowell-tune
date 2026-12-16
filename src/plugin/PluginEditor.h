@@ -24,9 +24,14 @@ public:
 private:
     void timerCallback() override;
     void refreshLanguage();
+    void refreshSmartStatus();
+    void onAssistantClicked();
+    void onKeyClicked();
+    juce::String keyName(int key, bool minor) const;
 
     YoWellAudioProcessor& processor_;
     ui::YoWellLookAndFeel lookAndFeel_;
+    juce::TooltipWindow tooltip_{ this, 600 };
 
     ui::HeaderBar headerBar_;
     ui::PitchGraphComponent pitchGraph_;
@@ -40,6 +45,7 @@ private:
     core::PitchTelemetryFrame latestTelemetry_{};
     int langListenerId_ = 0;
     uint32_t lastSyncRevision_ = 0;
+    int smartTick_ = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(YoWellAudioProcessorEditor)
 };
