@@ -180,6 +180,7 @@ target_sources(YoWellVocalStudio PRIVATE
     src/ui/PitchGraphComponent.cpp
     src/ui/SpectrumComponent.cpp
     src/ui/ModuleCards.cpp
+    src/ui/HardwareStyle.cpp
 )
 
 target_link_libraries(YoWellVocalStudio PRIVATE

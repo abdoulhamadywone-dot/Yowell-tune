@@ -6,6 +6,7 @@
 #include "../ui/PitchGraphComponent.h"
 #include "../ui/SpectrumComponent.h"
 #include "../ui/ModuleCards.h"
+#include "../ui/HardwareStyle.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace yowell
@@ -41,6 +42,8 @@ private:
     ui::FormantAiCard formantAiCard_;
     ui::VocalStripCard vocalStripCard_;
     ui::IoMixCard ioMixCard_;
+    ui::hw::VuMeter vuIn_, vuOut_;
+    juce::Rectangle<int> bridge_;
 
     core::PitchTelemetryFrame latestTelemetry_{};
     int langListenerId_ = 0;

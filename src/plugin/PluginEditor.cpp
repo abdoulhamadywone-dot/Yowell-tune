@@ -25,6 +25,8 @@ YoWellAudioProcessorEditor::YoWellAudioProcessorEditor(YoWellAudioProcessor& p)
     addAndMakeVisible(formantAiCard_);
     addAndMakeVisible(vocalStripCard_);
     addAndMakeVisible(ioMixCard_);
+    addAndMakeVisible(vuIn_);
+    addAndMakeVisible(vuOut_);
 
     juce::Component::SafePointer<YoWellAudioProcessorEditor> safeThis(this);
     langListenerId_ = core::Localization::instance().addListener([safeThis]()
@@ -57,6 +59,8 @@ void YoWellAudioProcessorEditor::refreshLanguage()
 {
     headerBar_.refreshLocalizedText();
     pitchGraph_.refreshLocalizedText();
+    vuIn_.setCaption(core::Localization::instance().get(core::TextKey::InputGain));
+    vuOut_.setCaption(core::Localization::instance().get(core::TextKey::OutputGain));
     refreshSmartStatus();
     pitchCard_.refreshLocalizedText();
     formantAiCard_.refreshLocalizedText();
@@ -101,10 +105,9 @@ void YoWellAudioProcessorEditor::timerCallback()
 
     formantAiCard_.setVoiceActivity(processor_.getEngine().getDenoiser().getVoiceProbability());
 
-    if (gotFrame)
-    {
-        ioMixCard_.updateLevels(latestTelemetry_.inputPeakDb, latestTelemetry_.outputPeakDb);
-    }
+    constexpr float dt = 1.0f / 45.0f;
+    vuIn_.pushLevelDb(gotFrame ? latestTelemetry_.inputPeakDb : -100.0f, dt);
+    vuOut_.pushLevelDb(gotFrame ? latestTelemetry_.outputPeakDb : -100.0f, dt);
     spectrum_.update(processor_.getEngine().getSpectrumAnalyzer(), latestTelemetry_);
 
     if (++smartTick_ >= 5)
@@ -215,10 +218,13 @@ void YoWellAudioProcessorEditor::onKeyClicked()
 
 void YoWellAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    juce::ColourGradient bg(ui::palette::kBgDeep.brighter(0.05f), 0.0f, 0.0f,
-                            ui::palette::kBgDeep, 0.0f, static_cast<float>(getHeight()), false);
+    // rack
+    juce::ColourGradient bg(juce::Colour(0xff1a1a1d), 0.0f, 0.0f, ui::palette::kBgDeep, 0.0f, static_cast<float>(getHeight()), false);
     g.setGradientFill(bg);
     g.fillAll();
+    // meter bridge faceplate behind the two VU meters
+    if (!bridge_.isEmpty())
+        ui::hw::drawPlate(g, bridge_.toFloat(), ui::hw::Plate::Black);
 }
 
 void YoWellAudioProcessorEditor::resized()
@@ -229,10 +235,21 @@ void YoWellAudioProcessorEditor::resized()
     auto main = r.reduced(10);
     main.removeFromTop(2);
     auto visualRow = main.removeFromTop(juce::jmax(180, main.getHeight() - 360));
-    const int graphW = static_cast<int>(visualRow.getWidth() * 0.70f);
-    pitchGraph_.setBounds(visualRow.removeFromLeft(graphW));
+    const int rowW = visualRow.getWidth();
+    pitchGraph_.setBounds(visualRow.removeFromLeft(static_cast<int>(rowW * 0.45f)));
     visualRow.removeFromLeft(10);
-    spectrum_.setBounds(visualRow);
+    spectrum_.setBounds(visualRow.removeFromLeft(static_cast<int>(rowW * 0.19f)));
+    visualRow.removeFromLeft(10);
+    bridge_ = visualRow;
+    {
+        auto m = visualRow.reduced(20, 18);
+        const int vuW = (m.getWidth() - 12) / 2;
+        const int vuH = juce::jmin(m.getHeight(), static_cast<int>(vuW * 0.80f) + 18);
+        auto row = m.withSizeKeepingCentre(m.getWidth(), vuH);
+        vuIn_.setBounds(row.removeFromLeft(vuW));
+        row.removeFromLeft(12);
+        vuOut_.setBounds(row.removeFromLeft(vuW));
+    }
 
     main.removeFromTop(12);
 

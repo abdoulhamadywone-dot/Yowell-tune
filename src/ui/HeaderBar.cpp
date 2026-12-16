@@ -1,5 +1,6 @@
 #include "HeaderBar.h"
 #include "YoWellLookAndFeel.h"
+#include "HardwareStyle.h"
 #include "../core/ParameterIds.h"
 #include <cmath>
 
@@ -98,10 +99,8 @@ void HeaderBar::refreshLocalizedText()
     const bool bypassed = bypassBtn_.getToggleState();
     bypassBtn_.setButtonText(bypassed ? loc.get(core::TextKey::Bypassed)
                                       : loc.get(core::TextKey::Active));
-    bypassBtn_.setColour(juce::TextButton::buttonColourId, palette::kPanelElevated);
-    bypassBtn_.setColour(juce::TextButton::buttonOnColourId, palette::kDangerRed);
-    bypassBtn_.setColour(juce::TextButton::textColourOffId, palette::kElectricBlue);
-    bypassBtn_.setColour(juce::TextButton::textColourOnId, palette::kTextPrimary);
+    bypassBtn_.setColour(juce::TextButton::textColourOffId, palette::kAccentEmerald);
+    bypassBtn_.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff2a1a00));
 
     assistantBtn_.setTooltip(loc.get(core::TextKey::AssistantHint));
     if (assistantStatus_.isEmpty())
@@ -211,38 +210,53 @@ void HeaderBar::setAssistantStatus(const juce::String& text, bool active, bool d
         assistantBtn_.setButtonText(shown);
     if (assistantBtn_.getToggleState() != active)
         assistantBtn_.setToggleState(active, juce::dontSendNotification);
-    assistantBtn_.setColour(juce::TextButton::textColourOffId, done ? palette::kAccentCyan : palette::kElectricBlue);
-    assistantBtn_.setColour(juce::TextButton::textColourOnId, palette::kBgDeep);
+    assistantBtn_.setColour(juce::TextButton::textColourOffId, done ? palette::kAccentEmerald : palette::kGold);
+    assistantBtn_.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff2a1a00));
 }
 
 void HeaderBar::paint(juce::Graphics& g)
 {
-    // KoraVox header: gold title, strings motif, dim subtitle (drawn over the window gradient)
-    g.setColour(palette::kElectricBlue);
-    g.setFont(juce::Font(juce::FontOptions(30.0f, juce::Font::bold)));
-    g.drawText("YO WELL", 18, 6, 150, 34, juce::Justification::centredLeft);
+    // top faceplate of the rack, with the brand plate
+    const auto b = getLocalBounds().toFloat().reduced(6.0f, 5.0f);
+    hw::drawPlate(g, b, hw::Plate::Black);
 
-    // sound-wave motif, same spirit as the kora strings of KoraVox
-    for (int i = 0; i < 7; ++i)
+    // emblem: gold ring with a sound wave
+    const juce::Point<float> e(b.getX() + 36.0f, b.getCentreY());
+    juce::ColourGradient ring(juce::Colour(0xfff6d98a), e.x - 12.0f, e.y - 14.0f, juce::Colour(0xff9c6d17), e.x + 12.0f, e.y + 14.0f, false);
+    g.setGradientFill(ring);
+    g.drawEllipse(e.x - 15.0f, e.y - 15.0f, 30.0f, 30.0f, 3.0f);
+    juce::Path wave;
+    wave.startNewSubPath(e.x - 9.0f, e.y);
+    for (int i = 1; i <= 18; ++i)
     {
-        const float h = 6.0f + 9.0f * std::abs(std::sin(0.9f * static_cast<float>(i) + 0.6f));
-        const float x = 160.0f + 6.0f * static_cast<float>(i);
-        g.setColour(palette::kElectricBlue.withAlpha(0.15f + 0.08f * static_cast<float>(i)));
-        g.drawLine(x, 23.0f - h, x, 23.0f + h, 1.6f);
+        const float t = static_cast<float>(i) / 18.0f;
+        wave.lineTo(e.x - 9.0f + 18.0f * t, e.y - 7.0f * std::sin(t * 6.2831853f * 1.5f) * std::sin(t * 3.14159265f));
     }
+    g.strokePath(wave, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // logo
+    auto logo = juce::Font(juce::FontOptions(27.0f, juce::Font::bold));
+    logo.setExtraKerningFactor(0.10f);
+    g.setFont(logo);
+    g.setColour(juce::Colours::black.withAlpha(0.9f));
+    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 60.0f, b.getY() + 5.0f, 190.0f, 30.0f).translated(0.0f, 1.5f),
+               juce::Justification::centredLeft);
+    g.setColour(palette::kTextPrimary);
+    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 60.0f, b.getY() + 5.0f, 190.0f, 30.0f), juce::Justification::centredLeft);
 
     auto& loc = core::Localization::instance();
-    g.setColour(palette::kTextSecondary);
-    g.setFont(juce::Font(juce::FontOptions(12.5f)));
-    const int subMaxW = (std::max)(160, assistantBtn_.getX() - 28);
-    g.drawText(loc.get(core::TextKey::AppSubtitle) + "   v" YOWELL_VERSION_STR,
-               20, 38, subMaxW, 18, juce::Justification::centredLeft, true);
+    auto sub = juce::Font(juce::FontOptions(10.5f, juce::Font::bold));
+    sub.setExtraKerningFactor(0.14f);
+    g.setFont(sub);
+    g.setColour(palette::kGold);
+    const int subMaxW = (std::max)(160, assistantBtn_.getX() - 80);
+    g.drawText(hw::upper(loc.get(core::TextKey::AppSubtitle)) + "   v" YOWELL_VERSION_STR,
+               static_cast<int>(b.getX()) + 61, static_cast<int>(b.getY()) + 34, subMaxW, 14, juce::Justification::centredLeft, true);
 }
 
 void HeaderBar::resized()
 {
-    auto r = getLocalBounds().reduced(14, 14);
-    r.setHeight(30);
+    auto r = getLocalBounds().reduced(24, 0).withSizeKeepingCentre(getWidth() - 48, 30);
     bypassBtn_.setBounds(r.removeFromRight(96));
     r.removeFromRight(8);
     updateBtn_.setBounds(r.removeFromRight(84));

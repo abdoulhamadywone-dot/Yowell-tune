@@ -1,5 +1,6 @@
 #include "SpectrumComponent.h"
 #include "YoWellLookAndFeel.h"
+#include "HardwareStyle.h"
 #include "../core/Localization.h"
 #include "../dsp/DspConstants.h"
 #include <cmath>
@@ -22,10 +23,7 @@ void SpectrumComponent::update(dsp::SpectrumAnalyzer& analyzer, const core::Pitc
 void SpectrumComponent::paint(juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    g.setColour(palette::kPanelBg);
-    g.fillRoundedRectangle(bounds, 10.0f);
-    g.setColour(palette::kBorderSubtle);
-    g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
+    hw::drawScreen(g, bounds);
 
     const auto specArea = bounds.reduced(14.0f).withTrimmedBottom(42.0f);
 
@@ -76,20 +74,18 @@ void SpectrumComponent::paint(juce::Graphics& g)
     g.setColour(palette::kPanelElevated);
     g.fillRoundedRectangle(footer, 6.0f);
 
-    const int colW = static_cast<int>(footer.getWidth() / 3.0f);
-    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::plain)));
-
+    auto f = footer.reduced(8.0f, 3.0f);
+    auto left = f.removeFromLeft(f.getWidth() * 0.68f);
+    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
     g.setColour(palette::kAccentAmber);
-    g.drawText(loc.get(core::TextKey::GainReduction) + ": -" + juce::String(telemetry_.compGainReductionDb, 1) + " dB",
-               static_cast<int>(footer.getX()), static_cast<int>(footer.getY()), colW, 30, juce::Justification::centred);
-
+    g.drawText(loc.get(core::TextKey::GainReduction) + "  -" + juce::String(telemetry_.compGainReductionDb, 1) + " dB",
+               left.removeFromTop(left.getHeight() * 0.5f), juce::Justification::centredLeft, true);
     g.setColour(palette::kAccentCyan);
-    g.drawText(loc.get(core::TextKey::DeEsserReduction) + ": -" + juce::String(telemetry_.deEsserReductionDb, 1) + " dB",
-               static_cast<int>(footer.getX()) + colW, static_cast<int>(footer.getY()), colW, 30, juce::Justification::centred);
-
+    g.drawText(loc.get(core::TextKey::DeEsserReduction) + "  -" + juce::String(telemetry_.deEsserReductionDb, 1) + " dB",
+               left, juce::Justification::centredLeft, true);
     g.setColour(palette::kTextSecondary);
-    g.drawText(loc.get(core::TextKey::CpuLoad) + ": " + juce::String(telemetry_.cpuLoadPercent, 1) + "%",
-               static_cast<int>(footer.getX()) + colW * 2, static_cast<int>(footer.getY()), colW, 30, juce::Justification::centred);
+    g.drawText(loc.get(core::TextKey::CpuLoad) + " " + juce::String(telemetry_.cpuLoadPercent, 1) + "%",
+               f, juce::Justification::centredRight, true);
 }
 
 } // namespace yowell::ui

@@ -23,7 +23,8 @@ struct LabeledKnob
               const char* paramId,
               core::TextKey key,
               juce::Colour accent,
-              const juce::String& suffix = {});
+              const juce::String& suffix = {},
+              bool silverPlate = false);
 
     void updateText();
     void layout(juce::Rectangle<int> area);
@@ -32,8 +33,9 @@ struct LabeledKnob
 class ModuleCardBase : public juce::Component
 {
 public:
-    ModuleCardBase(core::TextKey titleKey, juce::Colour accent, juce::Path icon);
+    ModuleCardBase(core::TextKey titleKey, juce::Colour accent, juce::Path icon, bool silverPlate = false);
     void paint(juce::Graphics& g) override;
+    bool isSilver() const noexcept { return silver_; }
 
 protected:
     juce::Rectangle<int> getContentArea() const;
@@ -41,6 +43,7 @@ protected:
     core::TextKey titleKey_;
     juce::Colour accent_;
     juce::Path icon_;
+    bool silver_ = false;
 };
 
 class PitchScaleCard : public ModuleCardBase

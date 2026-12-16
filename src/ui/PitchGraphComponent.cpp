@@ -1,5 +1,6 @@
 #include "PitchGraphComponent.h"
 #include "YoWellLookAndFeel.h"
+#include "HardwareStyle.h"
 #include "../core/Localization.h"
 #include "../dsp/DspConstants.h"
 #include <cmath>
@@ -49,10 +50,7 @@ juce::String PitchGraphComponent::midiToNoteName(int midiNote)
 void PitchGraphComponent::paint(juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
-    g.setColour(palette::kPanelBg);
-    g.fillRoundedRectangle(bounds, 10.0f);
-    g.setColour(palette::kBorderSubtle);
-    g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
+    hw::drawScreen(g, bounds);
 
     const auto graphArea = bounds.reduced(16.0f, 14.0f).withTrimmedLeft(24.0f).withTrimmedRight(138.0f);
 
@@ -144,7 +142,7 @@ void PitchGraphComponent::paint(juce::Graphics& g)
         }
     }
 
-    g.setColour(palette::kTextSecondary.withAlpha(0.55f));
+    g.setColour(hw::col::kScreenLine.withAlpha(0.7f));
     g.strokePath(rawPath, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     g.setColour(palette::kElectricBlue.withAlpha(0.22f));
