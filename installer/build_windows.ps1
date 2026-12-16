@@ -8,7 +8,9 @@ param(
     [string]$Config = "Release"
 )
 
-$ErrorActionPreference = "Stop"
+# "Continue": the compilers write progress on stderr, which Windows PowerShell 5 would otherwise turn
+# into a fatal error. Every step is checked with $LASTEXITCODE instead.
+$ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $PSScriptRoot
 
 function Build-Target([string]$Preset, [string]$Folder) {
