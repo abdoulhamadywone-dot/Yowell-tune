@@ -13,6 +13,26 @@ param(
 $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $PSScriptRoot
 
+# CMake / CTest: on the PATH, or the copy that comes with Visual Studio 2022 (Build Tools included)
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+    $candidates = @()
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $candidates += & $vswhere -all -products * -property installationPath
+    }
+    $candidates += @(
+        "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools",
+        "$env:ProgramFiles\Microsoft Visual Studio\2022\Community",
+        "$env:ProgramFiles\Microsoft Visual Studio\2022\Professional",
+        "$env:ProgramFiles\Microsoft Visual Studio\2022\BuildTools")
+    foreach ($vs in $candidates) {
+        $bin = Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin"
+        if (Test-Path (Join-Path $bin "cmake.exe")) { $env:Path = "$bin;$env:Path"; break }
+    }
+    if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw "CMake not found (install Visual Studio 2022 with C++ or CMake)" }
+}
+Write-Host ("CMake: " + (Get-Command cmake).Source)
+
 function Build-Target([string]$Preset, [string]$Folder) {
     Write-Host "`n=== [YO WELL] Configuring $Preset ===" -ForegroundColor Cyan
     cmake --preset $Preset
