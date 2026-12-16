@@ -25,37 +25,57 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         juce::ParameterID{ params::kDryWetMix, 1 }, "Mix",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
 
-    // Pitch & Formant
+    // Autotune (justesse & gamme) — Auto-Tune style controls, same law as KoraVox
     p.push_back(std::make_unique<juce::AudioParameterBool>(
-        juce::ParameterID{ params::kPitchEnable, 1 }, "Pitch Enable", true));
+        juce::ParameterID{ params::kPitchEnable, 1 }, "Autotune On", true));
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
-        juce::ParameterID{ params::kKeyRoot, 1 }, "Key Root",
+        juce::ParameterID{ params::kKeyRoot, 1 }, "Key",
         juce::StringArray{ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }, 0));
     p.push_back(std::make_unique<juce::AudioParameterChoice>(
         juce::ParameterID{ params::kScaleType, 1 }, "Scale",
-        juce::StringArray{ "Chromatic", "Major", "Natural Minor", "Harmonic Minor", "Pentatonic Maj", "Pentatonic Min", "Dorian" }, 0));
+        juce::StringArray{ "Chromatic", "Major", "Natural Minor", "Harmonic Minor", "Pentatonic Major", "Pentatonic Minor",
+                           "Dorian", "Melodic Minor", "Phrygian", "Lydian", "Mixolydian", "Locrian", "Blues" }, 0));
+    {
+        juce::NormalisableRange<float> retune(0.0f, 400.0f, 0.5f);
+        retune.setSkewForCentre(60.0f);
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(
+            juce::ParameterID{ params::kRetuneSpeedMs, 1 }, "Retune Speed", retune, 15.0f));
+    }
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{ params::kRetuneSpeedMs, 1 }, "Retune Speed",
-        juce::NormalisableRange<float>(0.0f, 200.0f, 0.5f, 0.5f), 25.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{ params::kHumanize, 1 }, "Humanize",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 20.0f));
+        juce::ParameterID{ params::kHumanize, 1 }, "Natural",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 15.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ params::kCorrectionAmt, 1 }, "Correction",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 90.0f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 100.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ params::kFlexTune, 1 }, "Flex-Tune",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 0.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ params::kTuneVibrato, 1 }, "Vibrato",
+        juce::NormalisableRange<float>(0.0f, 200.0f, 0.5f), 70.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ params::kFormantShiftSt, 1 }, "Formant Shift",
         juce::NormalisableRange<float>(-6.0f, 6.0f, 0.05f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID{ params::kFormantPreserve, 1 }, "Formant Preserve", true));
 
-    // AI Vocal Cleaner & Tone
+    // Perfect Vocal (neural cleaner) & tone
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{ params::kAiCleanAmount, 1 }, "AI Clean",
+        juce::ParameterID{ params::kAiCleanAmount, 1 }, "P.Neural Clean",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 25.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{ params::kAiWarmth, 1 }, "Vocal Warmth",
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 15.0f));
+
+    // Cristal
+    p.push_back(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{ params::kCrystalOn, 1 }, "Crystal On", false));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ params::kCrystalAmount, 1 }, "Crystal Sparkle",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 45.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{ params::kCrystalShimmer, 1 }, "Crystal Halo",
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.5f), 30.0f));
 
     // Vocal Strip
     p.push_back(std::make_unique<juce::AudioParameterFloat>(

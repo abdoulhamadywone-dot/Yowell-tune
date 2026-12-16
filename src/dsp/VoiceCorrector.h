@@ -18,16 +18,20 @@
 namespace yowell::dsp
 {
 
+// Auto-Tune style controls, same law as KoraVox 1.3.
 struct CorrectorParams
 {
-    bool enabled = true;
+    bool enabled = true;                    // false: autotune muted (formant / shimmer still work)
     int keyRoot = 0;                        // 0 = C
     ScaleType scale = ScaleType::Chromatic;
-    float correction = 0.9f;                // 0..1
-    float retuneMs = 25.0f;                 // 0 = instant (robot effect) .. 200 = very gentle
-    float humanize = 0.2f;                  // 0..1 keeps the singer's vibrato and softens held notes
+    float correction = 1.0f;                // 0..1 amount of correction
+    float retuneMs = 15.0f;                 // retune speed: 0 = instant (robot) .. 400 = very gentle
+    float humanize = 0.10f;                 // "Naturel" 0..1: slower retune on held notes only
+    float flexTune = 0.0f;                  // 0..1: only notes sung close to the target are corrected
+    float vibrato = 1.0f;                   // 0..2: scale of the singer's own vibrato (1 = unchanged)
     float formantSt = 0.0f;                 // -6..+6 semitones
     bool formantPreserve = true;            // false: formants follow the corrected pitch
+    bool octaveVoice = false;               // render the +12 st "crystal" voice into octaveOut
 };
 
 struct KeyEstimate
@@ -48,8 +52,10 @@ public:
 
     int getLatencySamples() const noexcept { return latency_; }
 
-    // In place, any block size, numChannels 1 or 2.
-    void process(float* const* channelData, int numChannels, int numSamples, const CorrectorParams& p) noexcept;
+    // In place, any block size, numChannels 1 or 2. When p.octaveVoice is set and octaveOut is given,
+    // the corrected voice one octave higher (formants kept) is written there, aligned with the output.
+    void process(float* const* channelData, int numChannels, int numSamples, const CorrectorParams& p,
+                 float* const* octaveOut = nullptr) noexcept;
 
     // Latest analysis (written by the audio thread, read by the UI).
     float getInputMidi() const noexcept     { return inputMidi_.load(std::memory_order_relaxed); }
@@ -76,7 +82,8 @@ public:
 private:
     static constexpr int kChunk = 64;
 
-    void processChunk(float* const* channelData, int numChannels, int offset, int n, const CorrectorParams& p) noexcept;
+    void processChunk(float* const* channelData, int numChannels, int offset, int n, const CorrectorParams& p,
+                      float* const* octaveOut) noexcept;
     void controlMark(int64_t k, const koravox::PitchMark& m, const CorrectorParams& p) noexcept;
 
     double sr_ = 48000.0;
@@ -88,11 +95,13 @@ private:
     std::array<koravox::InputRing, core::kMaxSupportedChannels> chRing_;
     koravox::MarkTracker marks_;
     std::array<koravox::GrainVoice, core::kMaxSupportedChannels> voice_;
+    std::array<koravox::GrainVoice, core::kMaxSupportedChannels> octave_;
     std::vector<koravox::GrainControl> ctl_;
     std::array<koravox::DelayLine, core::kMaxSupportedChannels> dryDelay_;
 
     std::vector<float> mono_;
     std::array<std::vector<float>, core::kMaxSupportedChannels> wet_;
+    std::array<std::vector<float>, core::kMaxSupportedChannels> oct_;
 
     // per-mark control state
     koravox::NoteQuantizer quant_;
@@ -101,7 +110,7 @@ private:
     float corr_ = 0.0f;                 // retune-smoothed correction
     float noteAge_ = 0.0f, unvoicedTime_ = 1.0f;
     float lastShift_ = 0.0f;
-    float procMix_ = 0.0f, voicedMix_ = 0.0f;
+    float procMix_ = 0.0f, voicedMix_ = 0.0f, octMix_ = 0.0f;
     int64_t outHint_ = 0;
 
     std::atomic<float> inputMidi_{ 0.0f }, targetMidi_{ 0.0f }, correctedMidi_{ 0.0f }, clarity_{ 0.0f };

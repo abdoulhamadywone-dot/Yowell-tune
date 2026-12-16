@@ -70,22 +70,24 @@ void SpectrumComponent::paint(juce::Graphics& g)
 
     // Bottom clean telemetry badges: Comp GR, De-Ess GR, CPU
     auto& loc = core::Localization::instance();
-    const auto footer = bounds.reduced(14.0f).removeFromBottom(30.0f);
+    const auto footer = bounds.reduced(12.0f).removeFromBottom(40.0f);
     g.setColour(palette::kPanelElevated);
-    g.fillRoundedRectangle(footer, 6.0f);
+    g.fillRoundedRectangle(footer, 5.0f);
 
-    auto f = footer.reduced(8.0f, 3.0f);
-    auto left = f.removeFromLeft(f.getWidth() * 0.68f);
-    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-    g.setColour(palette::kAccentAmber);
-    g.drawText(loc.get(core::TextKey::GainReduction) + "  -" + juce::String(telemetry_.compGainReductionDb, 1) + " dB",
-               left.removeFromTop(left.getHeight() * 0.5f), juce::Justification::centredLeft, true);
-    g.setColour(palette::kAccentCyan);
-    g.drawText(loc.get(core::TextKey::DeEsserReduction) + "  -" + juce::String(telemetry_.deEsserReductionDb, 1) + " dB",
-               left, juce::Justification::centredLeft, true);
-    g.setColour(palette::kTextSecondary);
-    g.drawText(loc.get(core::TextKey::CpuLoad) + " " + juce::String(telemetry_.cpuLoadPercent, 1) + "%",
-               f, juce::Justification::centredRight, true);
+    // three short lines: compressor and de-esser gain reduction, CPU
+    auto f = footer.reduced(7.0f, 3.0f);
+    const float lh = f.getHeight() / 3.0f;
+    g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
+    auto line = [&](juce::Colour c, const juce::String& name, const juce::String& value)
+    {
+        auto r = f.removeFromTop(lh);
+        g.setColour(c);
+        g.drawText(name, r, juce::Justification::centredLeft, true);
+        g.drawText(value, r, juce::Justification::centredRight, false);
+    };
+    line(palette::kAccentAmber, loc.get(core::TextKey::GainReduction), "-" + juce::String(telemetry_.compGainReductionDb, 1) + " dB");
+    line(palette::kAccentCyan, loc.get(core::TextKey::DeEsserReduction), "-" + juce::String(telemetry_.deEsserReductionDb, 1) + " dB");
+    line(palette::kTextSecondary, loc.get(core::TextKey::CpuLoad), juce::String(telemetry_.cpuLoadPercent, 1) + " %");
 }
 
 } // namespace yowell::ui

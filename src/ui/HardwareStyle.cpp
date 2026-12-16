@@ -57,6 +57,11 @@ juce::String upper(const juce::String& s)
         if ((c >= 0xE0 && c <= 0xFE && c != 0xF7) || (c >= 'a' && c <= 'z'))
             c -= 0x20;                         // Latin-1 letters: a-z and à..þ
         else if (c == 0x153) c = 0x152;        // œ
+        else if (c == 0x253) c = 0x181;        // ɓ -> Ɓ (Pulaar)
+        else if (c == 0x257) c = 0x18A;        // ɗ -> Ɗ
+        else if (c == 0x14B) c = 0x14A;        // ŋ -> Ŋ
+        else if (c == 0x1B4) c = 0x1B3;        // ƴ -> Ƴ
+        else if (c == 0x272) c = 0x19D;        // ɲ -> Ɲ
         else
             c = juce::CharacterFunctions::toUpperCase(c);
         out += juce::String::charToString(c);
@@ -289,9 +294,16 @@ void drawEngravedTitle(juce::Graphics& g, juce::Rectangle<float> r, const juce::
     const bool silver = plate == Plate::Silver;
     auto font = juce::Font(juce::FontOptions(13.0f, juce::Font::bold));
     font.setExtraKerningFactor(0.12f);
-    g.setFont(font);
     const auto up = upper(text);
-    const float tw = juce::GlyphArrangement::getStringWidth(font, up);
+    float tw = juce::GlyphArrangement::getStringWidth(font, up);
+    const float room = r.getWidth() - (silver ? 22.0f : 4.0f);
+    if (tw > room && tw > 0.0f)
+    {
+        // long titles (some languages) shrink to fit instead of being cut
+        font = font.withHeight(juce::jmax(8.5f, 13.0f * room / tw));
+        tw = juce::GlyphArrangement::getStringWidth(font, up);
+    }
+    g.setFont(font);
     const auto just = rtl ? juce::Justification::centredRight : juce::Justification::centredLeft;
 
     g.setColour(silver ? juce::Colours::white.withAlpha(0.55f) : juce::Colours::black.withAlpha(0.9f));
@@ -334,27 +346,37 @@ void VuMeter::pushLevelDb(float peakDb, float dt)
         repaint();
 }
 
+juce::Image VuMeter::renderLayer(int layer, float scale)
+{
+    juce::Image img(juce::Image::ARGB, juce::jmax(1, juce::roundToInt(static_cast<float>(getWidth()) * scale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(getHeight()) * scale)), true);
+    juce::Graphics ig(img);
+    ig.addTransform(juce::AffineTransform::scale(scale));
+    paintLayer(ig, layer);
+    return img;
+}
+
 void VuMeter::paint(juce::Graphics& g)
+{
+    const float scale = juce::jlimit(1.0f, 4.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    if (!under_.isValid() || cachedFor_ != getLocalBounds() || std::abs(cachedScale_ - scale) > 0.01f)
+    {
+        under_ = renderLayer(0, scale);
+        over_ = renderLayer(2, scale);
+        cachedFor_ = getLocalBounds();
+        cachedScale_ = scale;
+    }
+    const auto toLocal = juce::AffineTransform::scale(1.0f / scale);
+    g.drawImageTransformed(under_, toLocal);
+    paintLayer(g, 1);
+    g.drawImageTransformed(over_, toLocal);
+}
+
+void VuMeter::paintLayer(juce::Graphics& g, int layer)
 {
     auto b = getLocalBounds().toFloat();
     const auto captionArea = b.removeFromBottom(18.0f);
-
-    // chrome bezel
-    juce::ColourGradient chrome(juce::Colour(0xffa9a9a7), 0.0f, b.getY(), juce::Colour(0xff2d2d2f), 0.0f, b.getBottom(), false);
-    g.setGradientFill(chrome);
-    g.fillRoundedRectangle(b, 6.0f);
-    g.setColour(juce::Colours::black);
-    g.fillRoundedRectangle(b.reduced(3.0f), 4.0f);
     const auto face = b.reduced(5.0f);
-
-    // back-lit face
-    juce::ColourGradient light(juce::Colour(0xfffff2c9), face.getCentreX(), face.getY() + face.getHeight() * 0.7f,
-                               juce::Colour(0xffd99a47), face.getX(), face.getY(), true);
-    g.setGradientFill(light);
-    g.fillRoundedRectangle(face, 3.0f);
-
-    g.saveState();
-    g.reduceClipRegion(face.toNearestInt());
 
     const juce::Point<float> pivot(face.getCentreX(), face.getBottom() + face.getHeight() * 0.32f);
     const float rr = face.getHeight() * 0.98f;
@@ -366,69 +388,95 @@ void VuMeter::paint(juce::Graphics& g)
         return -span + 2.0f * span * p;
     };
 
-    // scale
-    juce::Path arc;
-    arc.addCentredArc(pivot.x, pivot.y, rr, rr, 0.0f, vuToAngle(-20.0f), vuToAngle(0.0f), true);
-    g.setColour(juce::Colour(0xff1a1208));
-    g.strokePath(arc, juce::PathStrokeType(1.3f));
-    juce::Path red;
-    red.addCentredArc(pivot.x, pivot.y, rr - 2.0f, rr - 2.0f, 0.0f, vuToAngle(0.0f), vuToAngle(3.0f), true);
-    g.setColour(juce::Colour(0xffc0281b));
-    g.strokePath(red, juce::PathStrokeType(4.0f));
-
-    const float marks[] = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
-    g.setFont(juce::Font(juce::FontOptions(juce::jlimit(8.0f, 11.0f, face.getHeight() * 0.10f), juce::Font::bold)));
-    for (float m : marks)
+    if (layer == 0)
     {
-        const float a = vuToAngle(m);
-        g.setColour(m > 0.0f ? juce::Colour(0xffb0200f) : juce::Colour(0xff1a1208));
-        g.drawLine(juce::Line<float>(polar(pivot, rr, a), polar(pivot, rr + 7.0f, a)), 1.3f);
-        const auto tp = polar(pivot, rr - 12.0f, a);
-        const juce::String s = juce::String(static_cast<int>(std::abs(m)));
-        g.drawText(s, juce::Rectangle<float>(tp.x - 12.0f, tp.y - 6.0f, 24.0f, 12.0f), juce::Justification::centred);
+        // chrome bezel
+        juce::ColourGradient chrome(juce::Colour(0xffa9a9a7), 0.0f, b.getY(), juce::Colour(0xff2d2d2f), 0.0f, b.getBottom(), false);
+        g.setGradientFill(chrome);
+        g.fillRoundedRectangle(b, 6.0f);
+        g.setColour(juce::Colours::black);
+        g.fillRoundedRectangle(b.reduced(3.0f), 4.0f);
+
+        // back-lit face
+        juce::ColourGradient light(juce::Colour(0xfffff2c9), face.getCentreX(), face.getY() + face.getHeight() * 0.7f,
+                                   juce::Colour(0xffd99a47), face.getX(), face.getY(), true);
+        g.setGradientFill(light);
+        g.fillRoundedRectangle(face, 3.0f);
+
+        g.saveState();
+        g.reduceClipRegion(face.toNearestInt());
+        juce::Path arc;
+        arc.addCentredArc(pivot.x, pivot.y, rr, rr, 0.0f, vuToAngle(-20.0f), vuToAngle(0.0f), true);
+        g.setColour(juce::Colour(0xff1a1208));
+        g.strokePath(arc, juce::PathStrokeType(1.3f));
+        juce::Path red;
+        red.addCentredArc(pivot.x, pivot.y, rr - 2.0f, rr - 2.0f, 0.0f, vuToAngle(0.0f), vuToAngle(3.0f), true);
+        g.setColour(juce::Colour(0xffc0281b));
+        g.strokePath(red, juce::PathStrokeType(4.0f));
+
+        const float marks[] = { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 };
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(7.5f, 11.0f, face.getHeight() * 0.10f), juce::Font::bold)));
+        for (float m : marks)
+        {
+            const float a = vuToAngle(m);
+            g.setColour(m > 0.0f ? juce::Colour(0xffb0200f) : juce::Colour(0xff1a1208));
+            g.drawLine(juce::Line<float>(polar(pivot, rr, a), polar(pivot, rr + 7.0f, a)), 1.3f);
+            const auto tp = polar(pivot, rr - 12.0f, a);
+            const juce::String txt = juce::String(static_cast<int>(std::abs(m)));
+            g.drawText(txt, juce::Rectangle<float>(tp.x - 12.0f, tp.y - 6.0f, 24.0f, 12.0f), juce::Justification::centred);
+        }
+        g.setColour(juce::Colour(0xff1a1208));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(10.0f, 17.0f, face.getHeight() * 0.16f), juce::Font::bold)));
+        g.drawText("VU", juce::Rectangle<float>(face.getCentreX() - 30.0f, face.getY() + face.getHeight() * 0.50f, 60.0f, 18.0f),
+                   juce::Justification::centred);
+        g.restoreState();
+
+        g.setColour(col::kGold);
+        auto font = juce::Font(juce::FontOptions(10.0f, juce::Font::bold));
+        font.setExtraKerningFactor(0.1f);
+        g.setFont(font);
+        g.drawFittedText(upper(caption_), captionArea.toNearestInt(), juce::Justification::centred, 1, 0.6f);
+        return;
     }
-    g.setColour(juce::Colour(0xff1a1208));
-    g.setFont(juce::Font(juce::FontOptions(juce::jlimit(11.0f, 17.0f, face.getHeight() * 0.16f), juce::Font::bold)));
-    g.drawText("VU", juce::Rectangle<float>(face.getCentreX() - 30.0f, face.getY() + face.getHeight() * 0.50f, 60.0f, 18.0f),
-               juce::Justification::centred);
 
-    // needle (+ shadow)
-    const float na = vuToAngle(vu_);
-    g.setColour(juce::Colours::black.withAlpha(0.22f));
-    g.drawLine(juce::Line<float>(pivot.translated(3.0f, 2.0f), polar(pivot, rr + 6.0f, na).translated(3.0f, 2.0f)), 1.6f);
-    g.setColour(juce::Colour(0xff111111));
-    g.drawLine(juce::Line<float>(pivot, polar(pivot, rr + 6.0f, na)), 1.5f);
-
-    // needle hood
-    const float hoodH = face.getHeight() * 0.20f;
-    juce::ColourGradient hood(juce::Colour(0xff3b3b3d), 0.0f, face.getBottom() - hoodH, juce::Colour(0xff080809), 0.0f, face.getBottom(), false);
-    g.setGradientFill(hood);
-    g.fillEllipse(face.getCentreX() - face.getWidth() * 0.34f, face.getBottom() - hoodH, face.getWidth() * 0.68f, hoodH * 2.0f);
-
-    // peak lamp
-    const bool peak = peakHold_ > 0.8f;
-    const float lr = 3.5f;
-    const juce::Point<float> lp(face.getRight() - 9.0f, face.getY() + 9.0f);
-    if (peak)
+    g.saveState();
+    g.reduceClipRegion(face.toNearestInt());
+    if (layer == 1)
     {
-        g.setColour(col::kLampRed.withAlpha(0.4f));
-        g.fillEllipse(lp.x - lr * 2.0f, lp.y - lr * 2.0f, lr * 4.0f, lr * 4.0f);
-    }
-    g.setColour(peak ? juce::Colour(0xffff5a3c) : juce::Colour(0xff5a1a12));
-    g.fillEllipse(lp.x - lr, lp.y - lr, lr * 2.0f, lr * 2.0f);
+        // needle (+ shadow)
+        const float na = vuToAngle(vu_);
+        g.setColour(juce::Colours::black.withAlpha(0.22f));
+        g.drawLine(juce::Line<float>(pivot.translated(3.0f, 2.0f), polar(pivot, rr + 6.0f, na).translated(3.0f, 2.0f)), 1.6f);
+        g.setColour(juce::Colour(0xff111111));
+        g.drawLine(juce::Line<float>(pivot, polar(pivot, rr + 6.0f, na)), 1.5f);
 
-    // glass
-    juce::ColourGradient glass(juce::Colours::white.withAlpha(0.28f), 0.0f, face.getY(),
-                               juce::Colours::white.withAlpha(0.0f), 0.0f, face.getCentreY(), false);
-    g.setGradientFill(glass);
-    g.fillRect(face.withHeight(face.getHeight() * 0.5f));
+        // peak lamp
+        const bool peak = peakHold_ > 0.8f;
+        const float lr = 3.5f;
+        const juce::Point<float> lp(face.getRight() - 9.0f, face.getY() + 9.0f);
+        if (peak)
+        {
+            g.setColour(col::kLampRed.withAlpha(0.4f));
+            g.fillEllipse(lp.x - lr * 2.0f, lp.y - lr * 2.0f, lr * 4.0f, lr * 4.0f);
+        }
+        g.setColour(peak ? juce::Colour(0xffff5a3c) : juce::Colour(0xff5a1a12));
+        g.fillEllipse(lp.x - lr, lp.y - lr, lr * 2.0f, lr * 2.0f);
+    }
+    else
+    {
+        // needle hood
+        const float hoodH = face.getHeight() * 0.20f;
+        juce::ColourGradient hood(juce::Colour(0xff3b3b3d), 0.0f, face.getBottom() - hoodH, juce::Colour(0xff080809), 0.0f, face.getBottom(), false);
+        g.setGradientFill(hood);
+        g.fillEllipse(face.getCentreX() - face.getWidth() * 0.34f, face.getBottom() - hoodH, face.getWidth() * 0.68f, hoodH * 2.0f);
+
+        // glass
+        juce::ColourGradient glass(juce::Colours::white.withAlpha(0.28f), 0.0f, face.getY(),
+                                   juce::Colours::white.withAlpha(0.0f), 0.0f, face.getCentreY(), false);
+        g.setGradientFill(glass);
+        g.fillRect(face.withHeight(face.getHeight() * 0.5f));
+    }
     g.restoreState();
-
-    g.setColour(col::kGold);
-    auto font = juce::Font(juce::FontOptions(11.0f, juce::Font::bold));
-    font.setExtraKerningFactor(0.1f);
-    g.setFont(font);
-    g.drawText(upper(caption_), captionArea, juce::Justification::centred, true);
 }
 
 } // namespace yowell::ui::hw

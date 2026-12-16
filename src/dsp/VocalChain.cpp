@@ -91,10 +91,15 @@ void VocalChain::Biquad::setHighShelf(double sr, float freqHz, float slope, floa
     a2 = ((A + 1.0f) - (A - 1.0f) * cosW0 - twoSqrtAAlpha) * a0Inv;
 }
 
-void VocalChain::prepare(double sampleRate, int numChannels) noexcept
+void VocalChain::prepare(double sampleRate, int numChannels)
 {
     sampleRate_ = (std::max)(8000.0, sampleRate);
     numChannels_ = (std::min)((std::max)(1, numChannels), core::kMaxSupportedChannels);
+    limLen_ = (std::max)(16, static_cast<int>(std::lround(0.0015 * sampleRate_)));   // 1.5 ms look-ahead
+    for (auto& d : limDelay_) d.assign(static_cast<size_t>(limLen_), 0.0f);
+    limReq_.assign(static_cast<size_t>(limLen_), 1.0f);
+    limAtk_ = 1.0f - std::exp(-1.0f / (0.25f * static_cast<float>(limLen_)));
+    limRel_ = 1.0f - std::exp(-1.0f / (0.080f * static_cast<float>(sampleRate_)));
     reset();
 }
 
@@ -114,6 +119,11 @@ void VocalChain::reset() noexcept
 
     deEsserEnv_ = 0.0f;
     compEnvDb_ = -96.0f;
+    compRms_ = 0.0f;
+    for (auto& d : limDelay_) std::fill(d.begin(), d.end(), 0.0f);
+    std::fill(limReq_.begin(), limReq_.end(), 1.0f);
+    limPos_ = 0;
+    limGain_ = 1.0f;
     lastHpfFreq_ = -1.0f;
     lastEqLow_ = -999.0f;
     lastEqMid_ = -999.0f;
@@ -175,6 +185,9 @@ VocalChainMeters VocalChain::process(float* const* channelData,
     const float ratio = (std::max)(1.0f, params.compRatio);
     const float makeupLin = dbToLinear(params.compMakeupDb);
     const float warmth = clampf(params.warmthAmount * 0.01f, 0.0f, 1.0f);
+    // RMS detector (5 ms): the gain follows the level of the voice, not every cycle of the waveform
+    // (a sample-peak detector makes the gain ripple at audio rate = distortion on low voices).
+    const float rmsCoef = 1.0f - std::exp(-1.0f / (static_cast<float>(sampleRate_) * 0.005f));
 
     constexpr float kKneeDb = 6.0f;
     float maxDeEsserGr = 0.0f;
@@ -234,8 +247,9 @@ VocalChainMeters VocalChain::process(float* const* channelData,
             detectorLevel = (std::max)(detectorLevel, std::abs(x));
         }
 
-        // 3. Soft-Knee Optical/FET Compressor
-        const float levelDb = linearToDb(detectorLevel);
+        // 3. Soft-Knee Compressor, RMS detector
+        compRms_ += (detectorLevel * detectorLevel - compRms_) * rmsCoef;
+        const float levelDb = 10.0f * std::log10((std::max)(compRms_, 1.0e-12f)) + 3.0f; // +3 dB: RMS of a sine ~ its peak
         float targetGrDb = 0.0f;
         const float halfKnee = kKneeDb * 0.5f;
         const float over = levelDb - params.compThreshDb;
@@ -258,7 +272,8 @@ VocalChainMeters VocalChain::process(float* const* channelData,
 
         const float compGain = dbToLinear(-compEnvDb_) * makeupLin;
 
-        // 4. Gain + Subtle Harmonic Warmth + DC Blocker + Safety Limiter (-0.1 dBFS)
+        // 4. Gain + subtle harmonic warmth + DC blocker
+        float peak = 0.0f;
         for (int ch = 0; ch < activeCh; ++ch)
         {
             auto& cf = filters_[static_cast<std::size_t>(ch)];
@@ -269,21 +284,38 @@ VocalChainMeters VocalChain::process(float* const* channelData,
                 const float drive = 1.0f + warmth * 1.4f;
                 const float sat = fastTanh(x * drive + 0.03f * warmth * x * x) / drive;
                 x = x + (sat - x) * (warmth * 0.65f);
-
-                // 5 Hz DC blocker
-                const float yDc = x - cf.dcX1 + 0.9992f * cf.dcY1;
-                cf.dcX1 = x;
-                cf.dcY1 = yDc;
-                x = yDc;
             }
-
-            // Soft safety ceiling at -0.1 dBFS (~0.9885)
-            constexpr float kLimit = 0.9885f;
-            if (std::abs(x) > kLimit)
-                x = kLimit * fastTanh(x / kLimit);
+            // 5 Hz DC blocker, always on (switching it with the warmth would click)
+            const float yDc = x - cf.dcX1 + 0.9992f * cf.dcY1;
+            cf.dcX1 = x;
+            cf.dcY1 = yDc;
+            x = yDc;
 
             channelData[ch][n] = x;
+            peak = (std::max)(peak, std::abs(x));
         }
+
+        // 5. Look-ahead limiter: the gain is already down when a peak leaves the 1.5 ms delay,
+        //    so loud notes are turned down smoothly instead of being clipped (no crackle).
+        constexpr float kCeiling = 0.944f; // -0.5 dBFS
+        limReq_[static_cast<size_t>(limPos_)] = peak > kCeiling ? kCeiling / peak : 1.0f;
+        float need = 1.0f;
+        for (float g : limReq_) need = (std::min)(need, g);
+        limGain_ += (need - limGain_) * (need < limGain_ ? limAtk_ : limRel_);
+        for (int ch = 0; ch < activeCh; ++ch)
+        {
+            auto& dl = limDelay_[static_cast<std::size_t>(ch)];
+            const float delayed = dl[static_cast<size_t>(limPos_)];
+            dl[static_cast<size_t>(limPos_)] = channelData[ch][n];
+            float y = delayed * limGain_;
+            // last-resort smooth knee (continuous, slope 1 at the knee): never a hard edge
+            const float ay = std::abs(y);
+            if (ay > 0.92f)
+                y = std::copysign(0.92f + 0.07f * std::tanh((ay - 0.92f) / 0.07f), y);
+            channelData[ch][n] = y;
+        }
+        if (++limPos_ >= limLen_)
+            limPos_ = 0;
     }
 
     meters.compGainReductionDb = maxCompGr;

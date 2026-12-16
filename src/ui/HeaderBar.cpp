@@ -48,6 +48,9 @@ HeaderBar::HeaderBar(juce::AudioProcessorValueTreeState& apvts,
     addAndMakeVisible(updateBtn_);
     updateBtn_.onClick = [this]() { showUpdateMenu(); };
 
+    addAndMakeVisible(sizeBtn_);
+    sizeBtn_.onClick = [this]() { if (onSizeClicked) onSizeClicked(); };
+
     juce::Component::SafePointer<HeaderBar> safeThis(this);
     updaterListenerId_ = core::AutoUpdater::instance().addListener([safeThis]()
     {
@@ -69,7 +72,7 @@ HeaderBar::~HeaderBar()
 
 void HeaderBar::syncSelection(int currentProgram)
 {
-    const int wantedPresetId = juce::jlimit(1, 6, currentProgram + 1);
+    const int wantedPresetId = juce::jlimit(1, 8, currentProgram + 1);
     if (presetBox_.getSelectedId() != wantedPresetId)
         presetBox_.setSelectedId(wantedPresetId, juce::dontSendNotification);
 
@@ -90,7 +93,14 @@ void HeaderBar::refreshLocalizedText()
     presetBox_.addItem(loc.get(core::TextKey::PresetAiryPop), 4);
     presetBox_.addItem(loc.get(core::TextKey::PresetAfroMelodic), 5);
     presetBox_.addItem(loc.get(core::TextKey::PresetCleanPodcast), 6);
-    presetBox_.setSelectedId(juce::jlimit(1, 6, prevPreset), juce::dontSendNotification);
+    presetBox_.addItem(loc.get(core::TextKey::PresetRapNoTune), 7);
+    presetBox_.addItem(loc.get(core::TextKey::PresetCrystalPop), 8);
+    presetBox_.setSelectedId(juce::jlimit(1, 8, prevPreset), juce::dontSendNotification);
+    presetBox_.setTooltip(loc.get(core::TextKey::PresetLabel));
+    languageBox_.setTooltip(loc.get(core::TextKey::LanguageLabel));
+    sizeBtn_.setButtonText(loc.get(core::TextKey::SizeButton));
+    sizeBtn_.setTooltip(loc.get(core::TextKey::SizeButton));
+    bypassBtn_.setTooltip(loc.get(core::TextKey::Bypass));
 
     const int langId = static_cast<int>(loc.getLanguage()) + 1;
     if (languageBox_.getSelectedId() != langId)
@@ -217,14 +227,14 @@ void HeaderBar::setAssistantStatus(const juce::String& text, bool active, bool d
 void HeaderBar::paint(juce::Graphics& g)
 {
     // top faceplate of the rack, with the brand plate
-    const auto b = getLocalBounds().toFloat().reduced(6.0f, 5.0f);
+    const auto b = getLocalBounds().toFloat().reduced(6.0f, 4.0f);
     hw::drawPlate(g, b, hw::Plate::Black);
 
     // emblem: gold ring with a sound wave
-    const juce::Point<float> e(b.getX() + 36.0f, b.getCentreY());
+    const juce::Point<float> e(b.getX() + 30.0f, b.getCentreY());
     juce::ColourGradient ring(juce::Colour(0xfff6d98a), e.x - 12.0f, e.y - 14.0f, juce::Colour(0xff9c6d17), e.x + 12.0f, e.y + 14.0f, false);
     g.setGradientFill(ring);
-    g.drawEllipse(e.x - 15.0f, e.y - 15.0f, 30.0f, 30.0f, 3.0f);
+    g.drawEllipse(e.x - 13.0f, e.y - 13.0f, 26.0f, 26.0f, 2.6f);
     juce::Path wave;
     wave.startNewSubPath(e.x - 9.0f, e.y);
     for (int i = 1; i <= 18; ++i)
@@ -235,37 +245,39 @@ void HeaderBar::paint(juce::Graphics& g)
     g.strokePath(wave, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     // logo
-    auto logo = juce::Font(juce::FontOptions(27.0f, juce::Font::bold));
+    auto logo = juce::Font(juce::FontOptions(21.0f, juce::Font::bold));
     logo.setExtraKerningFactor(0.10f);
     g.setFont(logo);
     g.setColour(juce::Colours::black.withAlpha(0.9f));
-    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 60.0f, b.getY() + 5.0f, 190.0f, 30.0f).translated(0.0f, 1.5f),
+    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 50.0f, b.getY() + 2.0f, 150.0f, 22.0f).translated(0.0f, 1.5f),
                juce::Justification::centredLeft);
     g.setColour(palette::kTextPrimary);
-    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 60.0f, b.getY() + 5.0f, 190.0f, 30.0f), juce::Justification::centredLeft);
+    g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 50.0f, b.getY() + 2.0f, 150.0f, 22.0f), juce::Justification::centredLeft);
 
     auto& loc = core::Localization::instance();
-    auto sub = juce::Font(juce::FontOptions(10.5f, juce::Font::bold));
+    auto sub = juce::Font(juce::FontOptions(9.0f, juce::Font::bold));
     sub.setExtraKerningFactor(0.14f);
     g.setFont(sub);
     g.setColour(palette::kGold);
-    const int subMaxW = (std::max)(160, assistantBtn_.getX() - 80);
-    g.drawText(hw::upper(loc.get(core::TextKey::AppSubtitle)) + "   v" YOWELL_VERSION_STR,
-               static_cast<int>(b.getX()) + 61, static_cast<int>(b.getY()) + 34, subMaxW, 14, juce::Justification::centredLeft, true);
+    const int subMaxW = (std::max)(120, assistantBtn_.getX() - 64);
+    g.drawText(hw::upper(loc.get(core::TextKey::AppSubtitle)),
+               static_cast<int>(b.getX()) + 51, static_cast<int>(b.getY()) + 24, subMaxW, 12, juce::Justification::centredLeft, true);
 }
 
 void HeaderBar::resized()
 {
-    auto r = getLocalBounds().reduced(24, 0).withSizeKeepingCentre(getWidth() - 48, 30);
-    bypassBtn_.setBounds(r.removeFromRight(96));
-    r.removeFromRight(8);
-    updateBtn_.setBounds(r.removeFromRight(84));
-    r.removeFromRight(8);
-    languageBox_.setBounds(r.removeFromRight(108));
-    r.removeFromRight(8);
-    presetBox_.setBounds(r.removeFromRight(176));
-    r.removeFromRight(8);
-    assistantBtn_.setBounds(r.removeFromRight(juce::jmin(250, juce::jmax(150, r.getWidth() - 230))));
+    auto r = getLocalBounds().reduced(14, 0).withSizeKeepingCentre(getWidth() - 28, 26);
+    bypassBtn_.setBounds(r.removeFromRight(82));
+    r.removeFromRight(6);
+    updateBtn_.setBounds(r.removeFromRight(66));
+    r.removeFromRight(6);
+    sizeBtn_.setBounds(r.removeFromRight(62));
+    r.removeFromRight(6);
+    languageBox_.setBounds(r.removeFromRight(96));
+    r.removeFromRight(6);
+    presetBox_.setBounds(r.removeFromRight(178));
+    r.removeFromRight(6);
+    assistantBtn_.setBounds(r.removeFromRight(juce::jlimit(120, 190, r.getWidth() - 190)));
 }
 
 } // namespace yowell::ui

@@ -55,15 +55,23 @@ class VuMeter : public juce::Component
 {
 public:
     explicit VuMeter(juce::String caption = {});
-    void setCaption(const juce::String& c) { caption_ = c; repaint(); }
+    void setCaption(const juce::String& c) { caption_ = c; under_ = {}; repaint(); }
     // level in dBFS (peak); 0 VU = -15 dBFS peak (about -18 dBFS RMS on a voice)
     void pushLevelDb(float peakDb, float dtSeconds);
     void paint(juce::Graphics& g) override;
 
 private:
+    // 0 = everything under the needle, 1 = needle + peak lamp (live), 2 = hood + glass
+    void paintLayer(juce::Graphics& g, int layer);
+    juce::Image renderLayer(int layer, float scale);
+
     float vu_ = -20.0f;
     float peakHold_ = -20.0f;
     juce::String caption_;
+    // the static faces are drawn once into images: only the needle is redrawn 30 times a second
+    juce::Image under_, over_;
+    juce::Rectangle<int> cachedFor_;
+    float cachedScale_ = 0.0f;
 };
 
 } // namespace yowell::ui::hw

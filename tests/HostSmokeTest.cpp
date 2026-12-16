@@ -119,6 +119,73 @@ int main(int argc, char** argv) {
     check(finite, "output has no NaN/Inf");
     check(peak > 0.01f && peak < 1.5f, "output is audible and not clipping wildly (peak " + juce::String(peak, 3) + ")");
 
+    // ---------------------------------------------------------------- every control does something
+    // Context: autotune on, C major, a voice sung off-key with vibrato and breath noise, Cristal on.
+    // Each parameter is set to its minimum then its maximum (all the others at their defaults) and
+    // the two outputs must differ audibly (more than -60 dB of difference relative to the output).
+    {
+        auto& params = plugin->getParameters();
+        auto find = [&](const juce::String& name) -> juce::AudioProcessorParameter* {
+            for (auto* p : params) if (p->getName(64) == name) return p;
+            return nullptr;
+        };
+        auto resetAll = [&]() {
+            for (auto* p : params) p->setValueNotifyingHost(p->getDefaultValue());
+            if (auto* p = find("Scale")) p->setValueNotifyingHost(1.0f / 12.0f);            // Major (index 1 of 13)
+            if (auto* p = find("Crystal On")) p->setValueNotifyingHost(1.0f);
+            if (auto* p = find("Retune Speed")) p->setValueNotifyingHost(0.431f);     // 40 ms, so Humanize matters
+        };
+        // 3 s off-key melody (C major notes sung 30-40 cents off), vibrato, consonant-like noise bursts
+        auto render = [&]() {
+            plugin->reset();
+            juce::AudioBuffer<float> buf(numCh, block);
+            std::vector<float> out;
+            double ph = 0.0;
+            juce::Random rnd(7);
+            const float notes[] = { 60.35f, 64.4f, 67.3f, 64.65f, 62.3f, 60.4f };
+            const int total = (int) (3.0 * sr);
+            for (int start = 0; start < total; start += block) {
+                for (int i = 0; i < block; ++i) {
+                    const int n = start + i;
+                    const double t = n / sr;
+                    const int k = juce::jmin(5, (int) (t / 0.5));
+                    const double midi = notes[k] + 0.3 * std::sin(2.0 * juce::MathConstants<double>::pi * 5.5 * t);
+                    ph += 2.0 * juce::MathConstants<double>::pi * 440.0 * std::pow(2.0, (midi - 69.0) / 12.0) / sr;
+                    float v = (float) (0.30 * std::sin(ph) + 0.15 * std::sin(2 * ph) + 0.08 * std::sin(3 * ph) + 0.04 * std::sin(5 * ph));
+                    const double inNote = std::fmod(t, 0.5);
+                    if (inNote > 0.44) v = 0.3f * (rnd.nextFloat() * 2.0f - 1.0f);    // loud "s" between notes
+                    v += 0.004f * (rnd.nextFloat() * 2.0f - 1.0f);                     // room noise
+                    for (int c = 0; c < numCh; ++c) buf.setSample(c, i, v);
+                }
+                plugin->processBlock(buf, midi);
+                for (int i = 0; i < block; ++i) out.push_back(buf.getSample(0, i));
+            }
+            return out;
+        };
+        auto diffDb = [](const std::vector<float>& a, const std::vector<float>& b) {
+            double e = 0.0, d = 0.0;
+            for (size_t i = (size_t) 24000; i < a.size(); ++i) { e += (double) a[i] * a[i]; d += (double) (a[i] - b[i]) * (a[i] - b[i]); }
+            return 10.0 * std::log10((d + 1e-20) / (e + 1e-20));
+        };
+        int dead = 0;
+        for (auto* p : params) {
+            const auto name = p->getName(64);
+            if (name == "Bypass" || name.isEmpty()) continue;
+            resetAll();
+            p->setValueNotifyingHost(0.0f);
+            const auto lo = render();
+            resetAll();
+            p->setValueNotifyingHost(1.0f);
+            const auto hi = render();
+            const double dd = diffDb(lo, hi);
+            const bool ok = dd > -60.0;
+            if (!ok) ++dead;
+            std::printf("  %-18s min vs max: %6.1f dB %s\n", name.toRawUTF8(), dd, ok ? "" : "<-- no effect");
+        }
+        check(dead == 0, "every control changes the sound (" + juce::String(dead) + " without effect)");
+        resetAll();
+    }
+
     juce::MemoryBlock state;
     plugin->getStateInformation(state);
     check(state.getSize() > 100, "saves its state (" + juce::String((int) state.getSize()) + " bytes)");

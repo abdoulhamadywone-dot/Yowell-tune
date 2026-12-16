@@ -4,22 +4,29 @@
 
 Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Windows **64 bits (`x64` Pro)** et **32 bits (`x86` Lite)** aux formats **Standalone** et **VST3**.
 
+## Nouveautés 1.2
+
+- **Autotune de KoraVox, en mieux** : même loi de correction (Vitesse, Humaniser, Flex-Tune, Vibrato, Quantité),
+  styles Naturel / Moderne / Robot, 13 gammes, bouton **AUTOTUNE** pour couper la correction et ne garder que le mixage.
+- **Plus aucun craquement** : limiteur à anticipation (au lieu d'un écrêtage brusque), compresseur à détection RMS,
+  voix mono traitée une seule fois (moitié moins de calcul).
+- **Cristal** : éclat (harmoniques + air) et halo (voix à l'octave dans une réverbération brillante et large).
+- **Interface à la taille d'Auto-Tune**, redimensionnable sans rien perdre, et **modules détachables** dans leurs
+  propres fenêtres agrandissables.
+- **Aucun « IA » dans les noms** : Assistant Perfect, Formant & Perfect Vocal, P.Neural.
+- **Pulaar complet** (et toutes les notes en Do Ré Mi), traductions modifiables dans `assets/i18n` (générées par
+  `tools/gen_i18n.py`).
+
 ## Nouveautés 1.1 — plugin intelligent
 
-- **Assistant IA** : écoute la voix une douzaine de secondes puis règle tout seul le niveau, le nettoyage IA,
-  le coupe-bas, l'EQ, le de-esser, le compresseur et la tonalité (annulable en un clic).
-- **Nettoyage IA par réseau de neurones** (RNNoise 0.2, modèle intégré) : souffle, bruit d'air du micro,
-  ventilateur, ronflement. Fonctionne en 32 et 64 bits, environ 1,5 % d'un cœur.
-- **Tonalité automatique** : trouve la tonalité et la gamme du morceau à partir du chant.
-- **Correction de hauteur sans artefacts** : moteur PSOLA de KoraVox 1.3 (plus de son métallique ni de flanger).
-- **Cubase 5** : plugin VST3 en fichier unique, installé en 32 bits et en 64 bits par un seul installateur.
-- **Look KoraVox** : mêmes couleurs, boutons et panneaux que les plugins précédents.
+- Assistant de réglage automatique, nettoyage par réseau de neurones (RNNoise 0.2), tonalité automatique,
+  correction PSOLA de KoraVox 1.3, plugin VST3 en fichier unique pour Cubase 5 (32 et 64 bits).
 
 ## Fonctions
 
-- Correction de hauteur (gammes : Chromatique, Majeure, Mineure naturelle / harmonique, Pentatoniques, Dorien),
-  vitesse, humanisation (vibrato préservé), intensité ; formant -6 à +6 demi-tons.
-- Chaîne vocale : coupe-bas, de-esser dynamique, EQ graves / présence / air, compresseur, chaleur, limiteur -0,1 dBFS.
+- Autotune : 13 gammes, vitesse, humaniser, flex-tune, vibrato, quantité ; formant -6 à +6 demi-tons.
+- Chaîne vocale : coupe-bas, de-esser dynamique, EQ graves / présence / air, compresseur, chaleur, limiteur -0,5 dBFS.
+- Cristal : éclat et halo.
 - Interface en français (par défaut), anglais, arabe, pulaar, soninké, wolof.
 
 ## Compilation Windows (x64 & x86)
@@ -29,5 +36,5 @@ Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Wi
 .\installer\build_windows.ps1
 ```
 
-Résultat : `dist\YoWell_VocalStudio_v1.1.0_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
+Résultat : `dist\YoWell_VocalStudio_v1.2.0_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
 en fichier unique dans `dist\plugins\x86` et `dist\plugins\x64`.

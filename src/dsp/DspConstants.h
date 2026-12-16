@@ -52,6 +52,12 @@ enum class ScaleType : int
     PentatonicMajor,
     PentatonicMinor,
     Dorian,
+    MelodicMinor,       // appended in 1.2: saved projects keep their scale
+    Phrygian,
+    Lydian,
+    Mixolydian,
+    Locrian,
+    Blues,
     Count
 };
 
@@ -71,7 +77,19 @@ inline const std::array<std::array<bool, 12>, static_cast<int>(ScaleType::Count)
         // Pentatonic Minor: 0, 3, 5, 7, 10
         {{ true, false, false, true, false, true, false, true, false, false, true, false }},
         // Dorian: 0, 2, 3, 5, 7, 9, 10
-        {{ true, false, true, true, false, true, false, true, false, true, true, false }}
+        {{ true, false, true, true, false, true, false, true, false, true, true, false }},
+        // Melodic Minor: 0, 2, 3, 5, 7, 9, 11
+        {{ true, false, true, true, false, true, false, true, false, true, false, true }},
+        // Phrygian: 0, 1, 3, 5, 7, 8, 10
+        {{ true, true, false, true, false, true, false, true, true, false, true, false }},
+        // Lydian: 0, 2, 4, 6, 7, 9, 11
+        {{ true, false, true, false, true, false, true, true, false, true, false, true }},
+        // Mixolydian: 0, 2, 4, 5, 7, 9, 10
+        {{ true, false, true, false, true, true, false, true, false, true, true, false }},
+        // Locrian: 0, 1, 3, 5, 6, 8, 10
+        {{ true, true, false, true, false, true, true, false, true, false, true, false }},
+        // Blues: 0, 3, 5, 6, 7, 10
+        {{ true, false, false, true, false, true, true, true, false, false, true, false }}
     }};
     return kMasks;
 }

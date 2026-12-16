@@ -1,0 +1,1030 @@
+{
+ "order": [
+  "AppTitle",
+  "AppSubtitle",
+  "Slogan",
+  "Bypass",
+  "Active",
+  "Bypassed",
+  "LanguageLabel",
+  "PresetLabel",
+  "PresetNaturalStudio",
+  "PresetHardModern",
+  "PresetWarmRap",
+  "PresetAiryPop",
+  "PresetAfroMelodic",
+  "PresetCleanPodcast",
+  "SectionPitchScale",
+  "PitchEnable",
+  "KeyRoot",
+  "ScaleType",
+  "RetuneSpeed",
+  "Humanize",
+  "CorrectionAmount",
+  "SectionFormantAi",
+  "FormantShift",
+  "FormantPreserve",
+  "AiClean",
+  "AiWarmth",
+  "AiModeFull",
+  "AiModeLite",
+  "SectionVocalStrip",
+  "HpfFreq",
+  "DeEsserThresh",
+  "DeEsserAmount",
+  "EqLow",
+  "EqMid",
+  "EqHigh",
+  "CompThresh",
+  "CompRatio",
+  "CompAttack",
+  "CompRelease",
+  "CompMakeup",
+  "SectionIoMix",
+  "InputGain",
+  "OutputGain",
+  "DryWetMix",
+  "DetectedNote",
+  "CentsLabel",
+  "GainReduction",
+  "DeEsserReduction",
+  "CpuLoad",
+  "NoSignal",
+  "UpdateCheck",
+  "UpdateChecking",
+  "UpdateAvailable",
+  "UpdateUpToDate",
+  "UpdateError",
+  "UpdateCheckNow",
+  "UpdateAutoCheck",
+  "UpdateDownloadInstall",
+  "UpdateOpenReleases",
+  "AssistantButton",
+  "AssistantListening",
+  "AssistantApplied",
+  "AssistantNotEnough",
+  "AssistantUndo",
+  "AssistantCancel",
+  "AssistantRestart",
+  "AssistantHint",
+  "KeyDetect",
+  "KeyListening",
+  "KeyApplied",
+  "KeyFailed",
+  "KeyHint",
+  "MajorWord",
+  "MinorWord",
+  "VoiceActivity",
+  "PresetRapNoTune",
+  "PresetCrystalPop",
+  "AutotuneHint",
+  "StyleLabel",
+  "StyleNatural",
+  "StyleModern",
+  "StyleRobot",
+  "StyleHint",
+  "FlexTune",
+  "Vibrato",
+  "RetuneHint",
+  "HumanizeHint",
+  "FlexHint",
+  "VibratoHint",
+  "AmountHint",
+  "ScaleChromatic",
+  "ScaleMajor",
+  "ScaleNaturalMinor",
+  "ScaleHarmonicMinor",
+  "ScalePentaMajor",
+  "ScalePentaMinor",
+  "ScaleDorian",
+  "ScaleMelodicMinor",
+  "ScalePhrygian",
+  "ScaleLydian",
+  "ScaleMixolydian",
+  "ScaleLocrian",
+  "ScaleBlues",
+  "SectionCrystal",
+  "CrystalAmount",
+  "CrystalShimmer",
+  "CrystalHint",
+  "DetachHint",
+  "DetachedHere",
+  "SizeButton",
+  "SizeSmall",
+  "SizeNormal",
+  "SizeLarge",
+  "SizeHuge"
+ ],
+ "data": {
+  "AppTitle": {
+   "j": "app_title",
+   "fr": "YO WELL",
+   "en": "YO WELL",
+   "ar": "YO WELL"
+  },
+  "AppSubtitle": {
+   "j": "app_subtitle",
+   "fr": "Studio vocal intelligent",
+   "en": "Smart vocal studio",
+   "ar": "استوديو الصوت الذكي",
+   "ff": "Studio daande ɓurɗo"
+  },
+  "Slogan": {
+   "j": "slogan",
+   "fr": "Your Voice. Your Identity. Your Sound.",
+   "en": "Your Voice. Your Identity. Your Sound.",
+   "ar": "Your Voice. Your Identity. Your Sound."
+  },
+  "Bypass": {
+   "j": "bypass",
+   "fr": "Bypass",
+   "en": "Bypass",
+   "ar": "تجاوز",
+   "ff": "Dartin"
+  },
+  "Active": {
+   "j": "active",
+   "fr": "ACTIF",
+   "en": "ACTIVE",
+   "ar": "مفعّل",
+   "ff": "INA GULLI",
+   "snk": "A WA SE",
+   "wo": "MU NGI DOX"
+  },
+  "Bypassed": {
+   "j": "bypassed",
+   "fr": "CONTOURNÉ",
+   "en": "BYPASSED",
+   "ar": "متجاوز",
+   "ff": "DARTINAA",
+   "snk": "A DARA",
+   "wo": "TAXAW NA"
+  },
+  "LanguageLabel": {
+   "j": "language_label",
+   "fr": "Langue",
+   "en": "Language",
+   "ar": "اللغة",
+   "ff": "Ɗemngal"
+  },
+  "PresetLabel": {
+   "j": "preset_label",
+   "fr": "Préréglage",
+   "en": "Preset",
+   "ar": "إعداد مسبق",
+   "ff": "Teelte"
+  },
+  "PresetNaturalStudio": {
+   "j": "preset_natural_studio",
+   "fr": "Studio Naturel",
+   "en": "Natural Studio",
+   "ar": "استوديو طبيعي",
+   "ff": "Studio Tagoodi",
+   "snk": "Studio Nta",
+   "wo": "Studio Naturél"
+  },
+  "PresetHardModern": {
+   "j": "preset_hard_modern",
+   "fr": "Modern Rap / Hard",
+   "en": "Modern Rap / Hard",
+   "ar": "راب حديث / قوي",
+   "ff": "Rap Keso / Tiiɗɗo",
+   "snk": "Rap Kura / Kulle",
+   "wo": "Rap Bees / Dëgër"
+  },
+  "PresetWarmRap": {
+   "j": "preset_warm_rap",
+   "fr": "Voix Chaude",
+   "en": "Warm Vocal",
+   "ar": "صوت دافئ",
+   "ff": "Daande Wuliinde",
+   "snk": "Kanne Tontindi",
+   "wo": "Baat bu Tàng"
+  },
+  "PresetAiryPop": {
+   "j": "preset_airy_pop",
+   "fr": "Pop Aérée",
+   "en": "Airy Pop",
+   "ar": "بوب نقي",
+   "ff": "Pop Laaɓɗo",
+   "snk": "Pop Selen",
+   "wo": "Pop bu Leer"
+  },
+  "PresetAfroMelodic": {
+   "j": "preset_afro_melodic",
+   "fr": "Afro / Mélodique",
+   "en": "Afro / Melodic",
+   "ar": "أفرو / لحني",
+   "ff": "Afro / Welnde",
+   "snk": "Afro / Helli",
+   "wo": "Afro / Neex"
+  },
+  "PresetCleanPodcast": {
+   "j": "preset_clean_podcast",
+   "fr": "Podcast / Voix Claire",
+   "en": "Podcast / Clean",
+   "ar": "بودكاست / صوت صافي",
+   "ff": "Podcast / Laaɓal",
+   "snk": "Podcast / Selen",
+   "wo": "Podcast / Leer"
+  },
+  "SectionPitchScale": {
+   "j": "section_pitch_scale",
+   "fr": "Autotune · justesse & gamme",
+   "en": "Autotune · pitch & scale",
+   "ar": "أوتوتيون · النغمة والسلم",
+   "ff": "Autotune · feewnugol & fonnde",
+   "snk": "KANNE & KOORE",
+   "wo": "BAAT & GAMME"
+  },
+  "PitchEnable": {
+   "j": "pitch_enable",
+   "fr": "Autotune",
+   "en": "Autotune",
+   "ar": "أوتوتيون",
+   "ff": "Autotune",
+   "snk": "Autotune",
+   "wo": "Autotune"
+  },
+  "KeyRoot": {
+   "j": "key_root",
+   "fr": "Tonalité",
+   "en": "Key",
+   "ar": "المفتاح",
+   "ff": "Fonnde",
+   "snk": "Koore",
+   "wo": "Tonalité"
+  },
+  "ScaleType": {
+   "j": "scale_type",
+   "fr": "Gamme",
+   "en": "Scale",
+   "ar": "السلم",
+   "ff": "Gamme",
+   "snk": "Sigi",
+   "wo": "Gamme"
+  },
+  "RetuneSpeed": {
+   "j": "retune_speed",
+   "fr": "Vitesse",
+   "en": "Retune",
+   "ar": "السرعة",
+   "ff": "Yaawre",
+   "snk": "Taga",
+   "wo": "Gaawaay"
+  },
+  "Humanize": {
+   "j": "humanize",
+   "fr": "Humaniser",
+   "en": "Humanize",
+   "ar": "أنسنة",
+   "ff": "Neɗɗaagu",
+   "snk": "Adame",
+   "wo": "Nit-nit"
+  },
+  "CorrectionAmount": {
+   "j": "correction_amount",
+   "fr": "Quantité",
+   "en": "Amount",
+   "ar": "الكمية",
+   "ff": "Semmbe",
+   "snk": "Sempere",
+   "wo": "Dëgëraay"
+  },
+  "SectionFormantAi": {
+   "j": "section_formant_ai",
+   "fr": "Formant & Perfect Vocal",
+   "en": "Formant & Perfect Vocal",
+   "ar": "الفورمانت و Perfect Vocal",
+   "ff": "Mbaydi & Perfect Vocal",
+   "snk": "Sigi & Perfect Vocal",
+   "wo": "Melokan & Perfect Vocal"
+  },
+  "FormantShift": {
+   "j": "formant_shift",
+   "fr": "Formant",
+   "en": "Formant",
+   "ar": "الفورمانت",
+   "ff": "Mbaydi",
+   "snk": "Sigi",
+   "wo": "Melokan"
+  },
+  "FormantPreserve": {
+   "j": "formant_preserve",
+   "fr": "Préserver",
+   "en": "Preserve",
+   "ar": "حفظ الطابع",
+   "ff": "Reende",
+   "snk": "Marandi",
+   "wo": "Sàmm"
+  },
+  "AiClean": {
+   "j": "ai_clean",
+   "fr": "P.Neural",
+   "en": "P.Neural",
+   "ar": "P.Neural",
+   "ff": "P.Neural",
+   "snk": "P.Neural",
+   "wo": "P.Neural"
+  },
+  "AiWarmth": {
+   "j": "ai_warmth",
+   "fr": "Chaleur",
+   "en": "Warmth",
+   "ar": "دفء الصوت",
+   "ff": "Nguleeki",
+   "snk": "Wunne",
+   "wo": "Tàngaay"
+  },
+  "AiModeFull": {
+   "j": "ai_mode_full",
+   "fr": "P.Neural",
+   "en": "P.Neural",
+   "ar": "P.Neural",
+   "ff": "P.Neural",
+   "snk": "P.Neural",
+   "wo": "P.Neural"
+  },
+  "AiModeLite": {
+   "j": "ai_mode_lite",
+   "fr": "P.Neural",
+   "en": "P.Neural",
+   "ar": "P.Neural",
+   "ff": "P.Neural",
+   "snk": "P.Neural",
+   "wo": "P.Neural"
+  },
+  "SectionVocalStrip": {
+   "j": "section_vocal_strip",
+   "fr": "Chaîne vocale",
+   "en": "Vocal strip",
+   "ar": "معالجة الصوت",
+   "ff": "MOƳƳINGOL DAANDE",
+   "snk": "KANNE MOYINDE",
+   "wo": "LEERAL BAAT"
+  },
+  "HpfFreq": {
+   "j": "hpf_freq",
+   "fr": "Coupe-Bas",
+   "en": "High-Pass",
+   "ar": "قطع التردد المنخفض",
+   "ff": "Taƴde les"
+  },
+  "DeEsserThresh": {
+   "j": "deesser_thresh",
+   "fr": "Seuil De-Ess",
+   "en": "De-Ess Thresh",
+   "ar": "عتبة الصفير",
+   "ff": "Keerol S"
+  },
+  "DeEsserAmount": {
+   "j": "deesser_amount",
+   "fr": "De-Esser",
+   "en": "De-Esser",
+   "ar": "مخفف الصفير",
+   "ff": "De-Esser"
+  },
+  "EqLow": {
+   "j": "eq_low",
+   "fr": "Graves",
+   "en": "Low",
+   "ar": "جهير",
+   "ff": "Les"
+  },
+  "EqMid": {
+   "j": "eq_mid",
+   "fr": "Présence",
+   "en": "Presence",
+   "ar": "حضور",
+   "ff": "Yeeso"
+  },
+  "EqHigh": {
+   "j": "eq_high",
+   "fr": "Air",
+   "en": "Air",
+   "ar": "هواء",
+   "ff": "Hendu"
+  },
+  "CompThresh": {
+   "j": "comp_thresh",
+   "fr": "Seuil Comp",
+   "en": "Threshold",
+   "ar": "عتبة الضغط",
+   "ff": "Keerol Comp"
+  },
+  "CompRatio": {
+   "j": "comp_ratio",
+   "fr": "Ratio",
+   "en": "Ratio",
+   "ar": "النسبة",
+   "ff": "Ratio"
+  },
+  "CompAttack": {
+   "j": "comp_attack",
+   "fr": "Attaque",
+   "en": "Attack",
+   "ar": "الهجوم",
+   "ff": "Fuɗɗoode"
+  },
+  "CompRelease": {
+   "j": "comp_release",
+   "fr": "Relâche",
+   "en": "Release",
+   "ar": "التحرير",
+   "ff": "Accitgol"
+  },
+  "CompMakeup": {
+   "j": "comp_makeup",
+   "fr": "Gain Comp",
+   "en": "Makeup",
+   "ar": "تعويض الكسب",
+   "ff": "Ɓeydugol"
+  },
+  "SectionIoMix": {
+   "j": "section_io_mix",
+   "fr": "Niveaux & mix",
+   "en": "Levels & mix",
+   "ar": "المستويات والمزج",
+   "ff": "TOLNO & JILLONDIGOL",
+   "snk": "DAMME & KAFUNDE",
+   "wo": "NATT & BOOLE"
+  },
+  "InputGain": {
+   "j": "input_gain",
+   "fr": "Entrée",
+   "en": "Input",
+   "ar": "الدخل",
+   "ff": "Naatgol",
+   "snk": "Roonde",
+   "wo": "Duggiit"
+  },
+  "OutputGain": {
+   "j": "output_gain",
+   "fr": "Sortie",
+   "en": "Output",
+   "ar": "الخرج",
+   "ff": "Yaltugol",
+   "snk": "Girende",
+   "wo": "Génniit"
+  },
+  "DryWetMix": {
+   "j": "dry_wet_mix",
+   "fr": "Mix",
+   "en": "Mix",
+   "ar": "المزج",
+   "ff": "Jillo",
+   "snk": "Kafu",
+   "wo": "Boole"
+  },
+  "DetectedNote": {
+   "j": "detected_note",
+   "fr": "Note",
+   "en": "Note",
+   "ar": "النغمة",
+   "ff": "Daannde",
+   "snk": "Kanne",
+   "wo": "Note"
+  },
+  "CentsLabel": {
+   "j": "cents_label",
+   "fr": "Cents",
+   "en": "Cents",
+   "ar": "سنت",
+   "ff": "Cents"
+  },
+  "GainReduction": {
+   "j": "gain_reduction",
+   "fr": "Réd. Comp",
+   "en": "Comp GR",
+   "ar": "خفض الضغط",
+   "ff": "Ustugol Comp"
+  },
+  "DeEsserReduction": {
+   "j": "deesser_reduction",
+   "fr": "Réd. Sibil.",
+   "en": "De-Ess GR",
+   "ar": "خفض الصفير",
+   "ff": "Ustugol S"
+  },
+  "CpuLoad": {
+   "j": "cpu_load",
+   "fr": "CPU",
+   "en": "CPU",
+   "ar": "المعالج",
+   "ff": "CPU"
+  },
+  "NoSignal": {
+   "j": "no_signal",
+   "fr": "--",
+   "en": "--",
+   "ar": "--",
+   "ff": "--"
+  },
+  "UpdateCheck": {
+   "j": "update_check",
+   "fr": "MàJ",
+   "en": "Updates",
+   "ar": "تحديث",
+   "ff": "Kesɗitin"
+  },
+  "UpdateChecking": {
+   "j": "update_checking",
+   "fr": "Vérif...",
+   "en": "Checking...",
+   "ar": "فحص...",
+   "ff": "Ina ƴeewa..."
+  },
+  "UpdateAvailable": {
+   "j": "update_available",
+   "fr": "MàJ",
+   "en": "Update",
+   "ar": "تحديث",
+   "ff": "Kesɗitin"
+  },
+  "UpdateUpToDate": {
+   "j": "update_up_to_date",
+   "fr": "À jour",
+   "en": "Up to date",
+   "ar": "محدّث",
+   "ff": "Ko kesum"
+  },
+  "UpdateError": {
+   "j": "update_error",
+   "fr": "MàJ !",
+   "en": "Update !",
+   "ar": "تحديث !",
+   "ff": "Kesɗitin !"
+  },
+  "UpdateCheckNow": {
+   "j": "update_check_now",
+   "fr": "Vérifier les mises à jour",
+   "en": "Check for updates",
+   "ar": "التحقق من التحديثات",
+   "ff": "Ƴeewto kesɗitine"
+  },
+  "UpdateAutoCheck": {
+   "j": "update_auto_check",
+   "fr": "MàJ auto au démarrage",
+   "en": "Auto-check on startup",
+   "ar": "فحص تلقائي عند التشغيل",
+   "ff": "Ƴeewto kesɗitine e fuɗɗoode"
+  },
+  "UpdateDownloadInstall": {
+   "j": "update_download_install",
+   "fr": "Télécharger et installer",
+   "en": "Download & install",
+   "ar": "تنزيل وتثبيت",
+   "ff": "Aawto e naatnu"
+  },
+  "UpdateOpenReleases": {
+   "j": "update_open_releases",
+   "fr": "Ouvrir GitHub Releases",
+   "en": "Open GitHub Releases",
+   "ar": "فتح صفحة الإصدارات",
+   "ff": "Uddit GitHub Releases"
+  },
+  "AssistantButton": {
+   "j": "assistant_button",
+   "fr": "Assistant Perfect",
+   "en": "Perfect Assistant",
+   "ar": "مساعد Perfect",
+   "ff": "Ballal Perfect"
+  },
+  "AssistantListening": {
+   "j": "assistant_listening",
+   "fr": "Écoute de la voix… {p} %",
+   "en": "Listening to the voice… {p} %",
+   "ar": "جارٍ الاستماع… {p}٪",
+   "ff": "Ina heɗoo daande… {p} %"
+  },
+  "AssistantApplied": {
+   "j": "assistant_applied",
+   "fr": "Voix réglée par l'assistant",
+   "en": "Voice set by the assistant",
+   "ar": "ضبط المساعد الصوت",
+   "ff": "Daande ndee teelaama"
+  },
+  "AssistantNotEnough": {
+   "j": "assistant_not_enough",
+   "fr": "Pas assez de voix entendue",
+   "en": "Not enough voice heard",
+   "ar": "لم يُسمع صوت كافٍ",
+   "ff": "Daande heɗaande famɗii"
+  },
+  "AssistantUndo": {
+   "j": "assistant_undo",
+   "fr": "Annuler les réglages de l'assistant",
+   "en": "Undo the assistant's settings",
+   "ar": "إلغاء ضبط المساعد",
+   "ff": "Firtu teelte ballal ngal"
+  },
+  "AssistantCancel": {
+   "j": "assistant_cancel",
+   "fr": "Arrêter l'écoute",
+   "en": "Stop listening",
+   "ar": "إيقاف الاستماع",
+   "ff": "Dartin heɗagol"
+  },
+  "AssistantRestart": {
+   "j": "assistant_restart",
+   "fr": "Relancer l'assistant",
+   "en": "Run the assistant again",
+   "ar": "إعادة تشغيل المساعد",
+   "ff": "Fuɗɗito ballal ngal"
+  },
+  "AssistantHint": {
+   "j": "assistant_hint",
+   "fr": "Lancez la lecture : l'assistant écoute la voix une douzaine de secondes, puis règle tout seul le niveau, le nettoyage P.Neural, le coupe-bas, l'EQ, le de-esser, le compresseur et la tonalité.",
+   "en": "Start playback: the assistant listens to the voice for about twelve seconds, then sets the level, the P.Neural cleaning, the low cut, the EQ, the de-esser, the compressor and the key by itself.",
+   "ar": "شغّل التسجيل: يستمع المساعد إلى الصوت نحو اثنتي عشرة ثانية ثم يضبط المستوى وتنظيف P.Neural والفلتر والمعادل ومزيل الصفير والضاغط والنغمة تلقائياً.",
+   "ff": "Fuɗɗin gimol ngol: ballal ngal heɗoto daande ndee hedde majaango sappo e ɗiɗi, refti teelta e hoore mum tolno, laɓɓingol P.Neural, taƴde les, EQ, de-esser, compresseur e fonnde."
+  },
+  "KeyDetect": {
+   "j": "key_detect",
+   "fr": "Tonalité auto",
+   "en": "Auto key",
+   "ar": "نغمة تلقائية",
+   "ff": "Yiylo fonnde"
+  },
+  "KeyListening": {
+   "j": "key_listening",
+   "fr": "Chantez… {p} %",
+   "en": "Sing… {p} %",
+   "ar": "غنِّ… {p}٪",
+   "ff": "Yimu… {p} %"
+  },
+  "KeyApplied": {
+   "j": "key_applied",
+   "fr": "Trouvée : {k}",
+   "en": "Found: {k}",
+   "ar": "النغمة: {k}",
+   "ff": "Heɓaama: {k}"
+  },
+  "KeyFailed": {
+   "j": "key_failed",
+   "fr": "Pas trouvée, chantez plus longtemps",
+   "en": "Not found, sing a little longer",
+   "ar": "لم تُحدد، غنِّ مدة أطول",
+   "ff": "Heɓaaka, yimu ɓuri juutde"
+  },
+  "KeyHint": {
+   "j": "key_hint",
+   "fr": "Chantez ou lancez la lecture : YO WELL trouve la tonalité et la gamme du morceau et règle la correction.",
+   "en": "Sing or start playback: YO WELL finds the key and scale of the song and sets the correction.",
+   "ar": "غنِّ أو شغّل التسجيل: يجد YO WELL نغمة الأغنية وسلمها ويضبط التصحيح.",
+   "ff": "Yimu walla fuɗɗin gimol ngol: YO WELL yiyloto fonnde e daande gimol ngol, teelta feewnugol ngol."
+  },
+  "MajorWord": {
+   "j": "major_word",
+   "fr": "majeur",
+   "en": "major",
+   "ar": "كبير",
+   "ff": "majeur"
+  },
+  "MinorWord": {
+   "j": "minor_word",
+   "fr": "mineur",
+   "en": "minor",
+   "ar": "صغير",
+   "ff": "mineur"
+  },
+  "VoiceActivity": {
+   "j": "voice_activity",
+   "fr": "Voix détectée",
+   "en": "Voice detected",
+   "ar": "صوت مكتشف",
+   "ff": "Daande yiytaama"
+  },
+  "PresetRapNoTune": {
+   "j": "preset_rap_no_tune",
+   "fr": "Rap — mix sans autotune",
+   "en": "Rap — mix, no autotune",
+   "ar": "راب — مزج بدون أوتوتيون",
+   "ff": "Rap — jillo, alaa autotune",
+   "snk": "Rap — kafu, autotune baane",
+   "wo": "Rap — boole, amul autotune"
+  },
+  "PresetCrystalPop": {
+   "j": "preset_crystal_pop",
+   "fr": "Pop Cristal",
+   "en": "Crystal Pop",
+   "ar": "بوب كريستال",
+   "ff": "Pop Kristal",
+   "snk": "Pop Kristal",
+   "wo": "Pop Kristal"
+  },
+  "AutotuneHint": {
+   "j": "autotune_hint",
+   "fr": "Allume ou coupe l'autotune. Coupé : la voix est mixée avec tout le reste (P.Neural, Perfect Vocal, de-esser, compresseur, Cristal) sans aucune correction de justesse — idéal pour le rap.",
+   "en": "Turns the autotune on or off. Off: the voice is mixed with everything else (P.Neural, Perfect Vocal, de-esser, compressor, Crystal) with no pitch correction at all — ideal for rap.",
+   "ar": "تشغيل أو إيقاف الأوتوتيون. عند الإيقاف يُعالَج الصوت بكل الأدوات الأخرى (P.Neural و Perfect Vocal ومزيل الصفير والضاغط والكريستال) دون أي تصحيح للنغمة — مثالي للراب.",
+   "ff": "Huɓɓu walla ñif autotune. Ñifaama: daande ndee jillete e kala goɗɗum (P.Neural, Perfect Vocal, de-esser, compresseur, Kristal) alaa feewnugol — moƴƴi rap."
+  },
+  "StyleLabel": {
+   "j": "style_label",
+   "fr": "Style",
+   "en": "Style",
+   "ar": "الأسلوب",
+   "ff": "Mbaadi",
+   "snk": "Style",
+   "wo": "Style"
+  },
+  "StyleNatural": {
+   "j": "style_natural",
+   "fr": "Naturel",
+   "en": "Natural",
+   "ar": "طبيعي",
+   "ff": "Tagoodi",
+   "snk": "Nta",
+   "wo": "Naturél"
+  },
+  "StyleModern": {
+   "j": "style_modern",
+   "fr": "Moderne",
+   "en": "Modern",
+   "ar": "عصري",
+   "ff": "Kesum",
+   "snk": "Kura",
+   "wo": "Bees"
+  },
+  "StyleRobot": {
+   "j": "style_robot",
+   "fr": "Robot",
+   "en": "Robot",
+   "ar": "روبوت",
+   "ff": "Robo",
+   "snk": "Robo",
+   "wo": "Robo"
+  },
+  "StyleHint": {
+   "j": "style_hint",
+   "fr": "Réglages rapides de l'autotune : Naturel (transparent, garde le vibrato), Moderne (RnB, afro), Robot (effet hard tune).",
+   "en": "Quick autotune settings: Natural (transparent, keeps the vibrato), Modern (RnB, afro), Robot (hard-tune effect).",
+   "ar": "إعدادات سريعة للأوتوتيون: طبيعي (شفاف ويحافظ على الاهتزاز)، عصري (آر أند بي، أفرو)، روبوت (تأثير قوي).",
+   "ff": "Teelte yaawɗe autotune: Tagoodi (laaɓɗo, ina hiisa vibrato), Kesum (RnB, afro), Robo (hard tune)."
+  },
+  "FlexTune": {
+   "j": "flex_tune",
+   "fr": "Flex-Tune",
+   "en": "Flex-Tune",
+   "ar": "فلكس-تيون",
+   "ff": "Flex-Tune",
+   "snk": "Flex-Tune",
+   "wo": "Flex-Tune"
+  },
+  "Vibrato": {
+   "j": "vibrato",
+   "fr": "Vibrato",
+   "en": "Vibrato",
+   "ar": "الاهتزاز",
+   "ff": "Vibrato",
+   "snk": "Vibrato",
+   "wo": "Vibrato"
+  },
+  "RetuneHint": {
+   "j": "retune_hint",
+   "fr": "Vitesse de correction : 0 ms = effet robot, 10-20 ms = moderne, 40-80 ms = naturel.",
+   "en": "Correction speed: 0 ms = robot effect, 10-20 ms = modern, 40-80 ms = natural.",
+   "ar": "سرعة التصحيح: 0 مللي ثانية = تأثير روبوت، 10-20 = عصري، 40-80 = طبيعي.",
+   "ff": "Yaawre feewnugol: 0 ms = robo, 10-20 ms = kesum, 40-80 ms = tagoodi."
+  },
+  "HumanizeHint": {
+   "j": "humanize_hint",
+   "fr": "Humaniser : ralentit la correction sur les notes tenues, garde les notes courtes justes.",
+   "en": "Humanize: slows the correction down on held notes, keeps short notes in tune.",
+   "ar": "أنسنة: تبطئ التصحيح في النغمات الطويلة وتُبقي النغمات القصيرة مضبوطة.",
+   "ff": "Neɗɗaagu: ina leelna feewnugol e nooti juutɗi, ina reena nooti rakkuɗi feewɗi."
+  },
+  "FlexHint": {
+   "j": "flex_hint",
+   "fr": "Flex-Tune : ne corrige que les notes chantées près de la bonne note ; garde les glissés et l'expression.",
+   "en": "Flex-Tune: corrects only the notes sung close to the right note; keeps slides and expression.",
+   "ar": "فلكس-تيون: يصحح فقط النغمات القريبة من النغمة الصحيحة ويحافظ على الانزلاقات والتعبير.",
+   "ff": "Flex-Tune: ina feewna tan nooti yimaaɗi ɓadii noot moƴƴo; ina reena ndilliɗe e ɓeyngu."
+  },
+  "VibratoHint": {
+   "j": "vibrato_hint",
+   "fr": "Vibrato : 100 % = vibrato d'origine, 0 % = voix plate (robot), 200 % = vibrato renforcé.",
+   "en": "Vibrato: 100 % = original vibrato, 0 % = flat voice (robot), 200 % = stronger vibrato.",
+   "ar": "الاهتزاز: 100٪ = الاهتزاز الأصلي، 0٪ = صوت مسطح (روبوت)، 200٪ = اهتزاز أقوى.",
+   "ff": "Vibrato: 100 % = vibrato mum, 0 % = daande paltiinde (robo), 200 % = vibrato ɓurɗo semmbe."
+  },
+  "AmountHint": {
+   "j": "amount_hint",
+   "fr": "Quantité de correction de justesse (0 % = voix d'origine).",
+   "en": "Amount of pitch correction (0 % = original voice).",
+   "ar": "كمية تصحيح النغمة (0٪ = الصوت الأصلي).",
+   "ff": "Semmbe feewnugol (0 % = daande mum)."
+  },
+  "ScaleChromatic": {
+   "j": "scale_chromatic",
+   "fr": "Chromatique",
+   "en": "Chromatic",
+   "ar": "كروماتي",
+   "ff": "Kromatik",
+   "snk": "Kromatik",
+   "wo": "Kromatik"
+  },
+  "ScaleMajor": {
+   "j": "scale_major",
+   "fr": "Majeur",
+   "en": "Major",
+   "ar": "كبير",
+   "ff": "Majeur",
+   "snk": "Majeur",
+   "wo": "Majeur"
+  },
+  "ScaleNaturalMinor": {
+   "j": "scale_natural_minor",
+   "fr": "Mineur naturel",
+   "en": "Natural minor",
+   "ar": "صغير طبيعي",
+   "ff": "Mineur tagoodo",
+   "snk": "Mineur nta",
+   "wo": "Mineur naturél"
+  },
+  "ScaleHarmonicMinor": {
+   "j": "scale_harmonic_minor",
+   "fr": "Mineur harmonique",
+   "en": "Harmonic minor",
+   "ar": "صغير هارموني",
+   "ff": "Mineur harmonik",
+   "snk": "Mineur harmonik",
+   "wo": "Mineur harmonik"
+  },
+  "ScalePentaMajor": {
+   "j": "scale_penta_major",
+   "fr": "Pentatonique majeur",
+   "en": "Major pentatonic",
+   "ar": "خماسي كبير",
+   "ff": "Pentatonik majeur",
+   "snk": "Pentatonik majeur",
+   "wo": "Pentatonik majeur"
+  },
+  "ScalePentaMinor": {
+   "j": "scale_penta_minor",
+   "fr": "Pentatonique mineur",
+   "en": "Minor pentatonic",
+   "ar": "خماسي صغير",
+   "ff": "Pentatonik mineur",
+   "snk": "Pentatonik mineur",
+   "wo": "Pentatonik mineur"
+  },
+  "ScaleDorian": {
+   "j": "scale_dorian",
+   "fr": "Dorien",
+   "en": "Dorian",
+   "ar": "دوري",
+   "ff": "Dorien",
+   "snk": "Dorien",
+   "wo": "Dorien"
+  },
+  "ScaleMelodicMinor": {
+   "j": "scale_melodic_minor",
+   "fr": "Mineur mélodique",
+   "en": "Melodic minor",
+   "ar": "صغير لحني",
+   "ff": "Mineur melodik",
+   "snk": "Mineur melodik",
+   "wo": "Mineur melodik"
+  },
+  "ScalePhrygian": {
+   "j": "scale_phrygian",
+   "fr": "Phrygien",
+   "en": "Phrygian",
+   "ar": "فريجي",
+   "ff": "Frijien",
+   "snk": "Frijien",
+   "wo": "Frijien"
+  },
+  "ScaleLydian": {
+   "j": "scale_lydian",
+   "fr": "Lydien",
+   "en": "Lydian",
+   "ar": "ليدي",
+   "ff": "Lidien",
+   "snk": "Lidien",
+   "wo": "Lidien"
+  },
+  "ScaleMixolydian": {
+   "j": "scale_mixolydian",
+   "fr": "Mixolydien",
+   "en": "Mixolydian",
+   "ar": "ميكسوليدي",
+   "ff": "Miksolidien",
+   "snk": "Miksolidien",
+   "wo": "Miksolidien"
+  },
+  "ScaleLocrian": {
+   "j": "scale_locrian",
+   "fr": "Locrien",
+   "en": "Locrian",
+   "ar": "لوكري",
+   "ff": "Lokrien",
+   "snk": "Lokrien",
+   "wo": "Lokrien"
+  },
+  "ScaleBlues": {
+   "j": "scale_blues",
+   "fr": "Blues",
+   "en": "Blues",
+   "ar": "بلوز",
+   "ff": "Blues",
+   "snk": "Blues",
+   "wo": "Blues"
+  },
+  "SectionCrystal": {
+   "j": "section_crystal",
+   "fr": "Cristal",
+   "en": "Crystal",
+   "ar": "كريستال",
+   "ff": "Kristal",
+   "snk": "Kristal",
+   "wo": "Kristal"
+  },
+  "CrystalAmount": {
+   "j": "crystal_amount",
+   "fr": "Éclat",
+   "en": "Sparkle",
+   "ar": "اللمعان",
+   "ff": "Jalbi",
+   "snk": "Jalbi",
+   "wo": "Melax"
+  },
+  "CrystalShimmer": {
+   "j": "crystal_shimmer",
+   "fr": "Halo",
+   "en": "Halo",
+   "ar": "الهالة",
+   "ff": "Halo",
+   "snk": "Halo",
+   "wo": "Halo"
+  },
+  "CrystalHint": {
+   "j": "crystal_hint",
+   "fr": "Voix cristalline à la mode : l'éclat ajoute des harmoniques et de l'air dans les aigus, le halo place la voix une octave au-dessus dans une réverbération brillante et large.",
+   "en": "The trendy crystal vocal: sparkle adds harmonics and air on top, the halo puts the voice one octave up into a bright, wide reverb.",
+   "ar": "الصوت الكريستالي الرائج: اللمعان يضيف توافقيات وهواءً في الترددات العالية، والهالة تضع الصوت أوكتافاً أعلى في صدى لامع وواسع.",
+   "ff": "Daande kristal: jalbi ina ɓeyda leeɓi e hendu dow, halo ina waɗa daande ndee oktaaf dow nder ndiwdi jalbuɗi, yaajuɗi."
+  },
+  "DetachHint": {
+   "j": "detach_hint",
+   "fr": "Détacher ce module dans sa propre fenêtre, que vous pouvez agrandir.",
+   "en": "Detach this module into its own window, which you can enlarge.",
+   "ar": "فصل هذه الوحدة في نافذة مستقلة يمكنك تكبيرها.",
+   "ff": "Seerndu ndee pecco e henorde mum, mbaɗaa mawnina."
+  },
+  "DetachedHere": {
+   "j": "detached_here",
+   "fr": "Module détaché — cliquez ici pour le rattacher",
+   "en": "Module detached — click here to dock it back",
+   "ar": "الوحدة منفصلة — انقر هنا لإعادتها",
+   "ff": "Pecco seerndaama — dobo ɗoo ngam artirde"
+  },
+  "SizeButton": {
+   "j": "size_button",
+   "fr": "Taille",
+   "en": "Size",
+   "ar": "الحجم",
+   "ff": "Ɓetol",
+   "snk": "Size",
+   "wo": "Taille"
+  },
+  "SizeSmall": {
+   "j": "size_small",
+   "fr": "Petite",
+   "en": "Small",
+   "ar": "صغير",
+   "ff": "Tokooso",
+   "snk": "Petite",
+   "wo": "Tuuti"
+  },
+  "SizeNormal": {
+   "j": "size_normal",
+   "fr": "Normale (comme Auto-Tune)",
+   "en": "Normal (Auto-Tune size)",
+   "ar": "عادي (بحجم أوتوتيون)",
+   "ff": "Hakkundeejo (no Auto-Tune)",
+   "snk": "Normale",
+   "wo": "Normal"
+  },
+  "SizeLarge": {
+   "j": "size_large",
+   "fr": "Grande",
+   "en": "Large",
+   "ar": "كبير",
+   "ff": "Mawɗo",
+   "snk": "Grande",
+   "wo": "Mag"
+  },
+  "SizeHuge": {
+   "j": "size_huge",
+   "fr": "Très grande",
+   "en": "Very large",
+   "ar": "كبير جداً",
+   "ff": "Mawɗo no feewi",
+   "snk": "Très grande",
+   "wo": "Mag lool"
+  }
+ }
+}

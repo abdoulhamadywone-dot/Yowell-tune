@@ -2,6 +2,7 @@
 
 #include "../core/BuildConfig.h"
 #include <array>
+#include <vector>
 
 namespace yowell::dsp
 {
@@ -30,14 +31,16 @@ struct VocalChainMeters
 
 /**
  * Complete real-time vocal channel strip:
- * HPF -> Dynamic De-Esser -> 3-Band Musical EQ -> Soft-Knee Vocal Compressor -> Warmth -> Brickwall Limiter.
- * Zero heap allocations after prepare().
+ * HPF -> Dynamic De-Esser -> 3-Band Musical EQ -> Soft-Knee Vocal Compressor (RMS detector) -> Warmth
+ * -> look-ahead peak limiter (-0.5 dBFS, no clipping, no discontinuity).
+ * Zero heap allocations after prepare(). Constant latency: getLatencySamples() (the limiter look-ahead).
  */
 class VocalChain
 {
 public:
-    void prepare(double sampleRate, int numChannels) noexcept;
+    void prepare(double sampleRate, int numChannels);
     void reset() noexcept;
+    int getLatencySamples() const noexcept { return limLen_; }
 
     VocalChainMeters process(float* const* channelData,
                              int numChannels,
@@ -88,6 +91,13 @@ private:
 
     float deEsserEnv_ = 0.0f;
     float compEnvDb_ = -96.0f;
+    float compRms_ = 0.0f;
+
+    // look-ahead limiter
+    std::array<std::vector<float>, core::kMaxSupportedChannels> limDelay_;
+    std::vector<float> limReq_;
+    int limLen_ = 0, limPos_ = 0;
+    float limGain_ = 1.0f, limAtk_ = 0.1f, limRel_ = 0.001f;
 
     // Cached parameters to avoid recomputing trig every block when static
     float lastHpfFreq_ = -1.0f;

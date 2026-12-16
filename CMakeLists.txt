@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(YoWellVocalStudio
-    VERSION 1.1.0
+    VERSION 1.2.0
     DESCRIPTION "YO WELL — Professional Vocal Studio (Your Voice. Your Identity. Your Sound.)"
     LANGUAGES C CXX
 )
@@ -109,6 +109,7 @@ add_library(YoWellCore STATIC
     src/core/Localization.cpp
     src/dsp/VoiceCorrector.cpp
     src/dsp/VocalChain.cpp
+    src/dsp/Crystal.cpp
     src/dsp/SpectrumAnalyzer.cpp
     src/dsp/YoWellEngine.cpp
     src/ai/NeuralDenoiser.cpp
@@ -188,6 +189,7 @@ target_sources(YoWellVocalStudio PRIVATE
     src/ui/SpectrumComponent.cpp
     src/ui/ModuleCards.cpp
     src/ui/HardwareStyle.cpp
+    src/ui/DetachableWindow.cpp
 )
 
 target_link_libraries(YoWellVocalStudio PRIVATE
@@ -237,6 +239,13 @@ if(YOWELL_BUILD_TESTS)
         target_compile_options(YoWellTests PRIVATE /utf-8)
     endif()
     add_test(NAME YoWellCoreUnitTests COMMAND YoWellTests)
+
+    # Developer tool: measures how strongly the full engine tunes a sung melody
+    add_executable(YoWellAutotuneProbe tests/AutotuneProbe.cpp)
+    target_link_libraries(YoWellAutotuneProbe PRIVATE YoWellCore)
+    if(MSVC)
+        target_compile_options(YoWellAutotuneProbe PRIVATE /utf-8)
+    endif()
 endif()
 
 # VST3 host test: loads the single-file plugin like a DAW, runs audio through it, opens the editor

@@ -41,10 +41,9 @@ juce::String PitchGraphComponent::midiToNoteName(int midiNote)
 {
     if (midiNote < 0 || midiNote > 127)
         return "--";
-    static const char* kNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     const int pc = midiNote % 12;
     const int oct = (midiNote / 12) - 1;
-    return juce::String(kNames[pc]) + juce::String(oct);
+    return core::Localization::instance().noteName(pc) + juce::String(oct);
 }
 
 void PitchGraphComponent::paint(juce::Graphics& g)
@@ -81,8 +80,8 @@ void PitchGraphComponent::paint(juce::Graphics& g)
             g.drawHorizontalLine(static_cast<int>(y), graphArea.getX(), graphArea.getRight());
             g.setColour(palette::kTextSecondary);
             g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::plain)));
-            g.drawText("C" + juce::String((m / 12) - 1),
-                       static_cast<int>(bounds.getX()) + 10, static_cast<int>(y) - 6, 24, 12,
+            g.drawText(core::Localization::instance().noteName(0) + juce::String((m / 12) - 1),
+                       static_cast<int>(bounds.getX()) + 8, static_cast<int>(y) - 6, 30, 12,
                        juce::Justification::centredLeft);
         }
         else if (inScale && scale_ != dsp::ScaleType::Chromatic)

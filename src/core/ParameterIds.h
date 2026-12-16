@@ -17,10 +17,17 @@ inline constexpr const char* kHumanize        = "humanize";
 inline constexpr const char* kCorrectionAmt   = "correction_amount";
 inline constexpr const char* kFormantShiftSt  = "formant_shift_st";
 inline constexpr const char* kFormantPreserve = "formant_preserve";
+inline constexpr const char* kFlexTune        = "flex_tune";        // 1.2
+inline constexpr const char* kTuneVibrato     = "tune_vibrato";     // 1.2
 
-// AI Vocal Cleaner
+// Perfect Vocal (neural cleaner) — ids kept from 1.0 so saved projects still load
 inline constexpr const char* kAiCleanAmount   = "ai_clean_amount";
 inline constexpr const char* kAiWarmth        = "ai_warmth";
+
+// Cristal (1.2)
+inline constexpr const char* kCrystalOn       = "crystal_on";
+inline constexpr const char* kCrystalAmount   = "crystal_amount";
+inline constexpr const char* kCrystalShimmer  = "crystal_shimmer";
 
 // Vocal Channel Strip
 inline constexpr const char* kHpfFreqHz       = "hpf_freq_hz";

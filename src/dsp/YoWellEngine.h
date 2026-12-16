@@ -5,6 +5,7 @@
 #include "../ai/NeuralDenoiser.h"
 #include "../ai/VocalAssistant.h"
 #include "SpectrumAnalyzer.h"
+#include "Crystal.h"
 #include "VocalChain.h"
 #include "VoiceCorrector.h"
 #include <array>
@@ -23,12 +24,13 @@ struct EngineParams
     CorrectorParams corrector{};
     float aiCleanAmount = 25.0f;   // %
     VocalChainParams vocalChain{};
+    CrystalParams crystal{};
 };
 
 /**
  * Top-level YO WELL real-time engine:
  *   input gain -> neural denoiser -> artifact-free pitch correction (PSOLA) -> vocal chain
- *   -> output gain -> dry/wet (latency-aligned dry).
+ *   -> crystal (sparkle + octave shimmer) -> output gain -> dry/wet (latency-aligned dry).
  * Every buffer is allocated in prepare(); processBlock() never allocates and never locks.
  * The latency is constant for a given sample rate, whatever the settings.
  */
@@ -38,7 +40,10 @@ public:
     void prepare(double sampleRate, int maxBlockSize, int numChannels);
     void reset() noexcept;
 
-    void processBlock(float* const* channelData, int numChannels, int numSamples, const EngineParams& params) noexcept;
+    // monoSource: channel 0 holds a mono voice and numChannels is 2. The voice is cleaned, tuned and
+    // mixed once (half the CPU), then the Cristal halo and the output are rendered in stereo.
+    void processBlock(float* const* channelData, int numChannels, int numSamples, const EngineParams& params,
+                      bool monoSource = false) noexcept;
 
     int getLatencySamples() const noexcept { return latency_; }
 
@@ -52,7 +57,7 @@ public:
 private:
     static constexpr int kChunk = 256;
 
-    void processChunk(float* const* ch, int nCh, int off, int n, const EngineParams& p) noexcept;
+    void processChunk(float* const* ch, int nCh, int off, int n, const EngineParams& p, bool monoSource) noexcept;
 
     double sampleRate_ = 48000.0;
     int numChannels_ = 2;
@@ -62,6 +67,8 @@ private:
     ai::VocalAssistant assistant_;
     VoiceCorrector corrector_;
     VocalChain vocalChain_;
+    Crystal crystal_;
+    std::array<std::vector<float>, core::kMaxSupportedChannels> octave_;
     SpectrumAnalyzer spectrumAnalyzer_;
 
     std::vector<float> mono_;

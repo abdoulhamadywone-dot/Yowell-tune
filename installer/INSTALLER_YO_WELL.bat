@@ -1,6 +1,6 @@
 @echo off
-title YO WELL 1.1 - installation
-rem Installe YO WELL 1.1 (VST3 32 et 64 bits) dans les dossiers VST3 standards de Windows.
+title YO WELL 1.2 - installation
+rem Installe YO WELL 1.2 (VST3 32 et 64 bits) dans les dossiers VST3 standards de Windows.
 rem Cubase 5 (32 bits) lit : C:\Program Files (x86)\Common Files\VST3
 
 rem --- Droits administrateur (Windows affiche une fenetre "Oui / Non") ---
@@ -13,7 +13,7 @@ if %errorlevel% neq 0 (
 
 cd /d "%~dp0"
 set "LOG=%~dp0install_log.txt"
-echo YO WELL 1.1 - installation du %date% %time% > "%LOG%"
+echo YO WELL 1.2 - installation du %date% %time% > "%LOG%"
 
 set "SRC32=%~dp0dist\plugins\x86\YO WELL.vst3"
 set "SRC64=%~dp0dist\plugins\x64\YO WELL.vst3"
@@ -54,7 +54,7 @@ dir "%DST64%" >> "%LOG%" 2>&1
 echo INSTALLATION TERMINEE >> "%LOG%"
 echo.
 echo ===============================================
-echo   YO WELL 1.1 est installe.
+echo   YO WELL 1.2 est installe.
 echo   Ouvre Cubase 5 : Inserts ^> Pitch Shift ^> YO WELL
 echo ===============================================
 echo.

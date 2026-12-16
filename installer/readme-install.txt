@@ -1,4 +1,4 @@
-﻿YO WELL 1.1 - Studio vocal intelligent
+﻿YO WELL 1.2 - Studio vocal intelligent
 
 Ce programme installe :
   - le plugin VST3 32 bits dans C:\Program Files (x86)\Common Files\VST3

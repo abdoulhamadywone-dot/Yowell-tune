@@ -23,6 +23,8 @@ public:
     void syncSelection(int currentProgram);
 
     std::function<void()> onAssistantClicked;
+    std::function<void()> onSizeClicked;
+    juce::Component& getSizeButton() noexcept { return sizeBtn_; }
     // empty text = idle; active = listening (gold button); done = settings applied (teal text)
     void setAssistantStatus(const juce::String& text, bool active, bool done);
     juce::Component& getAssistantButton() noexcept { return assistantBtn_; }
@@ -39,6 +41,7 @@ private:
     juce::ComboBox presetBox_;
     juce::ComboBox languageBox_;
     juce::TextButton updateBtn_;
+    juce::TextButton sizeBtn_;
     juce::TextButton bypassBtn_;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttach_;
