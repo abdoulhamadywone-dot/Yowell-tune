@@ -1,0 +1,11 @@
+build/
+dist/
+third_party/JUCE/
+_claude_tmp/
+_ancien_v1.0/
+*.log
+build_log.txt
+install_log.txt
+finaliser_log.txt
+setup_log.txt
+.vs/
