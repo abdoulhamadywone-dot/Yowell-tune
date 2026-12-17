@@ -179,6 +179,7 @@ void YoWellAudioProcessorEditor::refreshLanguage()
 {
     auto& loc = core::Localization::instance();
     headerBar_.refreshLocalizedText();
+    content_.repaint();
     pitchGraph_.refreshLocalizedText();
     vuIn_.setCaption(loc.get(core::TextKey::InputGain));
     vuOut_.setCaption(loc.get(core::TextKey::OutputGain));
@@ -365,7 +366,16 @@ void YoWellAudioProcessorEditor::ContentPane::paint(juce::Graphics& g)
     g.setGradientFill(bg);
     g.fillAll();
     if (!bridge.isEmpty())
+    {
         ui::hw::drawPlate(g, bridge.toFloat(), ui::hw::Plate::Black);
+        // the product line engraved under the VU meters
+        auto sub = juce::Font(juce::FontOptions(8.5f, juce::Font::bold));
+        sub.setExtraKerningFactor(0.14f);
+        g.setFont(sub);
+        g.setColour(ui::palette::kGold.withAlpha(0.85f));
+        g.drawText(ui::hw::upper(core::Localization::instance().get(core::TextKey::AppSubtitle)),
+                   bridge.getX() + 16, bridge.getBottom() - 22, bridge.getWidth() - 32, 12, juce::Justification::centred, true);
+    }
 }
 
 void YoWellAudioProcessorEditor::layoutContent()

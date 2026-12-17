@@ -4,6 +4,15 @@
 
 Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Windows **64 bits (`x64` Pro)** et **32 bits (`x86` Lite)** aux formats **Standalone** et **VST3**.
 
+## Nouveautés 1.3
+
+- **Nouveaux boutons 3D** en relief, usinés et crantés, les mêmes que sur CELLAL et MBAAWKA, avec un anneau
+  ambré qui suit la valeur.
+- **Étiquette « Made By Diagnostic Music (Khus) »** sous le logo, comme sur KoraVox, CELLAL et MBAAWKA ;
+  la mention « Studio vocal intelligent » est gravée sous les VU-mètres.
+- Le plugin fonctionne entièrement **hors ligne** ; seule la vérification des mises à jour utilise Internet,
+  et l'installateur téléchargé est contrôlé (SHA-256) avant d'être lancé.
+
 ## Nouveautés 1.2
 
 - **Autotune de KoraVox, en mieux** : même loi de correction (Vitesse, Humaniser, Flex-Tune, Vibrato, Quantité),
@@ -36,5 +45,5 @@ Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Wi
 .\installer\build_windows.ps1
 ```
 
-Résultat : `dist\YoWell_VocalStudio_v1.2.0_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
+Résultat : `dist\YoWell_VocalStudio_v1.3.0_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
 en fichier unique dans `dist\plugins\x86` et `dist\plugins\x64`.

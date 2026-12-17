@@ -254,14 +254,18 @@ void HeaderBar::paint(juce::Graphics& g)
     g.setColour(palette::kTextPrimary);
     g.drawText("YO WELL", juce::Rectangle<float>(b.getX() + 50.0f, b.getY() + 2.0f, 150.0f, 22.0f), juce::Justification::centredLeft);
 
-    auto& loc = core::Localization::instance();
-    auto sub = juce::Font(juce::FontOptions(9.0f, juce::Font::bold));
-    sub.setExtraKerningFactor(0.14f);
-    g.setFont(sub);
+    // maker label, as on every Diagnostic Music (Khus) plugin
+    const auto madeBy = juce::Font(juce::FontOptions(10.0f));
+    const auto maker = juce::Font(juce::FontOptions(10.0f, juce::Font::bold));
+    const float mbw = juce::GlyphArrangement::getStringWidth(madeBy, "Made By ");
+    const float lx = b.getX() + 51.0f, ly = b.getY() + 24.0f;
+    g.setFont(madeBy);
+    g.setColour(juce::Colour(0xff8e8a80));
+    g.drawText("Made By ", juce::Rectangle<float>(lx, ly, mbw + 2.0f, 12.0f), juce::Justification::centredLeft);
+    g.setFont(maker);
     g.setColour(palette::kGold);
-    const int subMaxW = (std::max)(120, assistantBtn_.getX() - 64);
-    g.drawText(hw::upper(loc.get(core::TextKey::AppSubtitle)),
-               static_cast<int>(b.getX()) + 51, static_cast<int>(b.getY()) + 24, subMaxW, 12, juce::Justification::centredLeft, true);
+    const float maxW = static_cast<float>((std::max)(60, assistantBtn_.getX() - static_cast<int>(lx + mbw) - 4));
+    g.drawText("Diagnostic Music (Khus)", juce::Rectangle<float>(lx + mbw, ly, maxW, 12.0f), juce::Justification::centredLeft, true);
 }
 
 void HeaderBar::resized()

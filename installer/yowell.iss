@@ -7,7 +7,7 @@
 ;   and the standalone applications in build\x64 and build\x86.
 
 #define MyAppName "YO WELL"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "Yo Well Audio"
 #define PluginFile "YO WELL.vst3"
 #define Build64 "..\build\x64\YoWellVocalStudio_artefacts\Release"

@@ -124,95 +124,110 @@ void drawPlate(juce::Graphics& g, juce::Rectangle<float> r, Plate plate, bool sc
 void drawKnob(juce::Graphics& g, juce::Rectangle<float> area, float pos, float start, float end,
               bool bipolar, float zeroPos, bool enabled, bool silverPlate)
 {
+    // the raised machined knob shared by all Diagnostic Music (Khus) plugins (CELLAL, MBAAWKA, KoraVox)
     const auto sq = area.withSizeKeepingCentre(juce::jmin(area.getWidth(), area.getHeight()),
                                                juce::jmin(area.getWidth(), area.getHeight()));
-    const float R = sq.getWidth() * 0.5f;
+    const float r = sq.getWidth() * 0.5f - 1.0f;
+    if (r < 6.0f)
+        return;
     const auto c = sq.getCentre();
-    const float kr = R * 0.70f;
-    const float angle = start + pos * (end - start);
+    const juce::Colour acc = silverPlate ? col::kAmberDeep : col::kAmber;
 
-    // engraved scale: the ticks passed by the value light up (amber)
-    const float from = bipolar ? juce::jmin(zeroPos, pos) : 0.0f;
-    const float to = bipolar ? juce::jmax(zeroPos, pos) : pos;
-    constexpr int kTicks = 11;
-    for (int i = 0; i < kTicks; ++i)
+    // value ring: dark track, amber arc (from the centre when the range is bipolar)
+    const float ringR = r * 0.90f, ringW = juce::jmax(2.0f, r * 0.12f);
+    juce::Path track;
+    track.addCentredArc(c.x, c.y, ringR, ringR, 0.0f, start, end, true);
+    g.setColour(silverPlate ? juce::Colour(0xff9a968c) : juce::Colour(0xff3a3a37));
+    g.strokePath(track, juce::PathStrokeType(ringW, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+    const float from = start + (end - start) * (bipolar ? zeroPos : 0.0f);
+    const float to = start + pos * (end - start);
+    if (std::abs(to - from) > 0.001f)
     {
-        const float t = static_cast<float>(i) / static_cast<float>(kTicks - 1);
-        const float a = start + t * (end - start);
-        const bool major = i == 0 || i == kTicks - 1 || i == kTicks / 2;
-        const bool lit = enabled && t >= from - 0.001f && t <= to + 0.001f && (pos > 0.002f || bipolar);
-        const float rIn = R * (major ? 0.80f : 0.85f);
-        juce::Colour cTick = silverPlate ? col::kInk.withAlpha(0.75f) : col::kCream.withAlpha(0.5f);
-        if (lit)
-            cTick = silverPlate ? col::kAmberDeep : col::kAmber;
-        g.setColour(cTick);
-        g.drawLine(juce::Line<float>(polar(c, rIn, a), polar(c, R * 0.97f, a)), major ? 1.8f : 1.3f);
+        juce::Path val;
+        val.addCentredArc(c.x, c.y, ringR, ringR, 0.0f, juce::jmin(from, to), juce::jmax(from, to), true);
+        const auto colr = enabled ? acc : acc.withSaturation(0.1f).withAlpha(0.4f);
+        g.setColour(colr.withAlpha(0.25f));
+        g.strokePath(val, juce::PathStrokeType(ringW + 3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+        g.setColour(colr);
+        g.strokePath(val, juce::PathStrokeType(ringW, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+    }
+    // scale dots
+    g.setColour((silverPlate ? col::kInk : juce::Colour(0xffb7a88b)).withAlpha(enabled ? 0.45f : 0.2f));
+    const int ticks = r > 20.0f ? 10 : 6;
+    for (int i = 0; i <= ticks; ++i)
+    {
+        const float a = start + (end - start) * static_cast<float>(i) / static_cast<float>(ticks);
+        const auto pt = polar(c, r * 0.80f, a);
+        g.fillEllipse(pt.x - 0.8f, pt.y - 0.8f, 1.6f, 1.6f);
     }
 
-    // shadow
-    for (int k = 3; k >= 1; --k)
+    // raised knob: cast shadow, knurled side wall, machined top face
+    const float rb = r * 0.70f;
+    const float lift = rb * 0.10f;
+    for (int i = 0; i < 4; ++i)
     {
-        const float sr = kr * (1.0f + 0.045f * static_cast<float>(k));
-        g.setColour(juce::Colours::black.withAlpha(0.16f));
-        g.fillEllipse(c.x - sr, c.y - sr + kr * 0.10f, sr * 2.0f, sr * 2.0f);
+        const float e = rb * (1.0f + 0.05f * static_cast<float>(i));
+        g.setColour(juce::Colours::black.withAlpha(0.16f - 0.03f * static_cast<float>(i)));
+        g.fillEllipse(c.x - e + rb * 0.10f, c.y - e + rb * 0.20f + static_cast<float>(i), e * 2.0f, e * 2.0f);
     }
-
-    // knurled skirt
-    juce::ColourGradient skirt(juce::Colour(0xff434346), c.x - kr * 0.7f, c.y - kr * 0.8f,
-                               juce::Colour(0xff050506), c.x + kr * 0.6f, c.y + kr * 0.9f, false);
-    g.setGradientFill(skirt);
-    g.fillEllipse(c.x - kr, c.y - kr, kr * 2.0f, kr * 2.0f);
-    constexpr int kRidges = 44;
-    for (int i = 0; i < kRidges; ++i)
+    const juce::Point<float> wc(c.x, c.y + lift * 0.5f);
+    juce::ColourGradient wall(juce::Colour(0xff55534f), wc.x, wc.y - rb, juce::Colour(0xff101112), wc.x, wc.y + rb, false);
+    wall.addColour(0.55, juce::Colour(0xff26272a));
+    g.setGradientFill(wall);
+    g.fillEllipse(wc.x - rb, wc.y - rb, rb * 2.0f, rb * 2.0f);
     {
-        const float a = angle + static_cast<float>(i) * 2.0f * kPiF / kRidges;
-        const float light = 0.5f + 0.5f * std::cos(a + 0.8f); // lit from top-left
-        g.setColour(juce::Colours::white.withAlpha(0.04f + 0.13f * light));
-        g.drawLine(juce::Line<float>(polar(c, kr * 0.80f, a), polar(c, kr * 0.985f, a)), 1.1f);
+        const int teeth = r > 20.0f ? 48 : 32;
+        for (int i = 0; i < teeth; ++i)
+        {
+            const float a = 2.0f * kPiF * static_cast<float>(i) / static_cast<float>(teeth);
+            const auto p1 = polar(wc, rb * 0.88f, a), p2 = polar(wc, rb * 0.995f, a);
+            const float light = 0.5f + 0.5f * std::cos(a + 0.9f);
+            g.setColour(juce::Colours::black.withAlpha(0.45f));
+            g.drawLine({ p1, p2 }, 1.0f);
+            g.setColour(juce::Colours::white.withAlpha(0.05f + 0.12f * light));
+            g.drawLine({ p1.translated(0.6f, 0.0f), p2.translated(0.6f, 0.0f) }, 0.6f);
+        }
     }
-    g.setColour(juce::Colours::white.withAlpha(0.14f));
-    g.drawEllipse(c.x - kr, c.y - kr, kr * 2.0f, kr * 2.0f, 0.8f);
-
-    if (!silverPlate)
+    g.setColour(juce::Colour(0xff0a0b0c));
+    g.drawEllipse(wc.x - rb, wc.y - rb, rb * 2.0f, rb * 2.0f, 1.0f);
+    const juce::Point<float> tc(c.x, c.y - lift * 0.6f);
+    const float rt = rb * 0.84f;
+    juce::ColourGradient top(juce::Colour(0xff77746d), tc.x - rt * 0.40f, tc.y - rt * 0.55f, juce::Colour(0xff17181a), tc.x + rt * 0.8f, tc.y + rt * 1.0f, true);
+    top.addColour(0.30, juce::Colour(0xff464541));
+    top.addColour(0.70, juce::Colour(0xff26282a));
+    g.setGradientFill(top);
+    g.fillEllipse(tc.x - rt, tc.y - rt, rt * 2.0f, rt * 2.0f);
+    for (int k = 1; k <= 6; ++k)
     {
-        // machined aluminium cap + cream pointer on the skirt (studio EQ style)
-        const float cr = kr * 0.64f;
-        juce::ColourGradient cap(juce::Colour(0xffe8e8e5), c.x - cr * 0.7f, c.y - cr * 0.7f,
-                                 juce::Colour(0xff69696b), c.x + cr * 0.7f, c.y + cr * 0.8f, false);
-        g.setGradientFill(cap);
-        g.fillEllipse(c.x - cr, c.y - cr, cr * 2.0f, cr * 2.0f);
-        g.setColour(juce::Colours::black.withAlpha(0.06f));
-        for (float rr = cr - 1.5f; rr > 2.0f; rr -= 1.7f)
-            g.drawEllipse(c.x - rr, c.y - rr, rr * 2.0f, rr * 2.0f, 0.6f);
-        g.setColour(juce::Colours::black.withAlpha(0.55f));
-        g.drawEllipse(c.x - cr, c.y - cr, cr * 2.0f, cr * 2.0f, 0.9f);
-        g.setColour(juce::Colours::white.withAlpha(0.45f));
-        g.fillEllipse(c.x - cr * 0.62f, c.y - cr * 0.70f, cr * 0.55f, cr * 0.38f);
-        g.setColour(juce::Colour(0xff1d1d1f));
-        g.drawLine(juce::Line<float>(polar(c, cr * 0.30f, angle), polar(c, cr * 0.92f, angle)), 1.6f);
-        g.setColour(col::kCream);
-        g.drawLine(juce::Line<float>(polar(c, kr * 0.66f, angle), polar(c, kr * 0.97f, angle)), juce::jmax(2.0f, kr * 0.10f));
+        const float rr = rt * static_cast<float>(k) / 7.0f;
+        g.setColour(juce::Colours::white.withAlpha(k % 2 ? 0.030f : 0.018f));
+        g.drawEllipse(tc.x - rr, tc.y - rr, rr * 2.0f, rr * 2.0f, 0.7f);
+    }
+    juce::ColourGradient rim(juce::Colours::white.withAlpha(0.42f), tc.x, tc.y - rt, juce::Colours::black.withAlpha(0.6f), tc.x, tc.y + rt, false);
+    g.setGradientFill(rim);
+    g.drawEllipse(tc.x - rt, tc.y - rt, rt * 2.0f, rt * 2.0f, juce::jmax(1.0f, r * 0.035f));
+    juce::ColourGradient spec(juce::Colours::white.withAlpha(0.20f), tc.x - rt * 0.25f, tc.y - rt * 0.55f,
+                              juce::Colours::white.withAlpha(0.0f), tc.x - rt * 0.25f, tc.y + rt * 0.05f, false);
+    g.setGradientFill(spec);
+    g.fillEllipse(tc.x - rt * 0.72f, tc.y - rt * 0.88f, rt * 1.2f, rt * 0.72f);
+
+    // pointer: cream line with its shadow, and an amber dot at its tip
+    const float ang = start + pos * (end - start);
+    const auto p1 = polar(tc, rt * 0.30f, ang), p2 = polar(tc, rt * 0.90f, ang);
+    const float pw = juce::jmax(2.0f, r * 0.075f);
+    g.setColour(juce::Colours::black.withAlpha(0.65f));
+    g.drawLine({ p1.translated(0.7f, 1.0f), p2.translated(0.7f, 1.0f) }, pw + 0.8f);
+    g.setColour(enabled ? col::kCream : juce::Colour(0xff8c877c));
+    g.drawLine({ p1, p2 }, pw);
+    if (enabled)
+    {
+        g.setColour(acc.withAlpha(0.9f));
+        g.fillEllipse(p2.x - pw * 0.55f, p2.y - pw * 0.55f, pw * 1.1f, pw * 1.1f);
     }
     else
     {
-        // glossy black dome with a white line (tube-preamp style)
-        const float cr = kr * 0.80f;
-        juce::ColourGradient dome(juce::Colour(0xff38383b), c.x - cr * 0.5f, c.y - cr * 0.8f,
-                                  juce::Colour(0xff000000), c.x + cr * 0.4f, c.y + cr * 0.9f, false);
-        g.setGradientFill(dome);
-        g.fillEllipse(c.x - cr, c.y - cr, cr * 2.0f, cr * 2.0f);
-        juce::ColourGradient gloss(juce::Colours::white.withAlpha(0.30f), c.x, c.y - cr,
-                                   juce::Colours::white.withAlpha(0.0f), c.x, c.y, false);
-        g.setGradientFill(gloss);
-        g.fillEllipse(c.x - cr * 0.72f, c.y - cr * 0.92f, cr * 1.44f, cr * 0.95f);
-        g.setColour(juce::Colours::white);
-        g.drawLine(juce::Line<float>(polar(c, kr * 0.12f, angle), polar(c, kr * 0.93f, angle)), juce::jmax(2.0f, kr * 0.08f));
-    }
-
-    if (!enabled)
-    {
         g.setColour(juce::Colours::black.withAlpha(0.45f));
-        g.fillEllipse(c.x - kr, c.y - kr, kr * 2.0f, kr * 2.0f);
+        g.fillEllipse(c.x - r, c.y - r, r * 2.0f, r * 2.0f);
     }
 }
 

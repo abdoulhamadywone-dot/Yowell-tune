@@ -1,7 +1,7 @@
 @echo off
-title YO WELL 1.2 - Inno Setup et installateur
-rem 1) installe Inno Setup 6.7.4 si besoin  2) cree dist\YoWell_VocalStudio_v1.2.0_Setup.exe
-rem 3) installe YO WELL 1.2 avec cet installateur (VST3 32 + 64 bits, application autonome)
+title YO WELL 1.3 - Inno Setup et installateur
+rem 1) installe Inno Setup 6.7.4 si besoin  2) cree dist\YoWell_VocalStudio_v1.3.0_Setup.exe
+rem 3) installe YO WELL 1.3 avec cet installateur (VST3 32 + 64 bits, application autonome)
 
 net session >nul 2>&1
 if %errorlevel% neq 0 (
@@ -12,7 +12,7 @@ if %errorlevel% neq 0 (
 
 cd /d "%~dp0"
 set "LOG=%~dp0finaliser_log.txt"
-echo YO WELL 1.2 - finalisation du %date% %time% > "%LOG%"
+echo YO WELL 1.3 - finalisation du %date% %time% > "%LOG%"
 
 call :findiscc
 if defined ISCC goto compile
@@ -30,12 +30,12 @@ echo ISCC : %ISCC% >> "%LOG%"
 echo Creation de l'installateur YO WELL...
 "%ISCC%" "%~dp0installer\yowell.iss" >> "%LOG%" 2>&1
 if errorlevel 1 goto failiscc
-set "SETUP=%~dp0dist\YoWell_VocalStudio_v1.2.0_Setup.exe"
+set "SETUP=%~dp0dist\YoWell_VocalStudio_v1.3.0_Setup.exe"
 if not exist "%SETUP%" goto failiscc
 echo INSTALLATEUR CREE : %SETUP% >> "%LOG%"
-echo [OK] Installateur cree : dist\YoWell_VocalStudio_v1.2.0_Setup.exe
+echo [OK] Installateur cree : dist\YoWell_VocalStudio_v1.3.0_Setup.exe
 
-echo Installation de YO WELL 1.2...
+echo Installation de YO WELL 1.3...
 rem /NOCLOSEAPPLICATIONS : ne ferme jamais Cubase tout seul (un fichier en cours d'utilisation est remplace au redemarrage)
 start "" /wait "%SETUP%" /SILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /LANG=fr /LOG="%~dp0setup_log.txt"
 echo Installation : code %errorlevel% >> "%LOG%"
@@ -48,7 +48,7 @@ dir "%ProgramFiles%\Yo Well Audio\YO WELL" >> "%LOG%" 2>&1
 echo FINALISATION TERMINEE >> "%LOG%"
 echo.
 echo ===============================================
-echo   YO WELL 1.2 est installe (installateur officiel).
+echo   YO WELL 1.3 est installe (installateur officiel).
 echo   Desinstallation : Parametres ^> Applications ^> YO WELL
 echo ===============================================
 echo.
