@@ -205,6 +205,8 @@ int main(int argc, char** argv) {
             // show it in a framed top-level window, as a DAW does
             juce::DocumentWindow window("YO WELL host test", juce::Colours::black, juce::DocumentWindow::closeButton);
             window.setUsingNativeTitleBar(true);
+            if (auto* w = std::getenv("YOWELL_EDITOR_WIDTH"))   // bigger window for pictures (installer visuals)
+                editor->setSize(std::atoi(w), std::atoi(w) * editor->getHeight() / juce::jmax(1, editor->getWidth()));
             window.setContentNonOwned(editor.get(), true);
             window.setVisible(true);
             // YOWELL_HOLD_MS keeps the window open longer (to take a screen capture)

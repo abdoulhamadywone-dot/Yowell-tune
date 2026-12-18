@@ -4,6 +4,12 @@
 
 Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Windows **64 bits (`x64` Pro)** et **32 bits (`x86` Lite)** aux formats **Standalone** et **VST3**.
 
+## Nouveautés 1.3.1
+
+- Correction d'une fermeture possible de Cubase quand l'interface est en arabe (défaut de JUCE 8.0.4 dans l'affichage
+  du texte de droite à gauche mêlé de chiffres, corrigé).
+- Installateur avec l'icône et les images YO WELL, du téléchargement jusqu'à l'installation.
+
 ## Nouveautés 1.3
 
 - **Nouveaux boutons 3D** en relief, usinés et crantés, les mêmes que sur CELLAL et MBAAWKA, avec un anneau
@@ -45,5 +51,5 @@ Studio vocal professionnel temps réel en C++20 / JUCE 8 / CMake, conçu pour Wi
 .\installer\build_windows.ps1
 ```
 
-Résultat : `dist\YoWell_VocalStudio_v1.3.0_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
+Résultat : `dist\YoWell_VocalStudio_v1.3.1_Setup.exe` (un seul installateur 32 + 64 bits) et les plugins
 en fichier unique dans `dist\plugins\x86` et `dist\plugins\x64`.

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(YoWellVocalStudio
-    VERSION 1.3.0
+    VERSION 1.3.1
     DESCRIPTION "YO WELL — Professional Vocal Studio (Your Voice. Your Identity. Your Sound.)"
     LANGUAGES C CXX
 )
@@ -249,6 +249,19 @@ if(YOWELL_BUILD_TESTS)
 endif()
 
 # VST3 host test: loads the single-file plugin like a DAW, runs audio through it, opens the editor
+# pictures of the interface (not a test: run by hand with YOWELL_SHOTS=<folder>), not built by default
+juce_add_console_app(YoWellShots PRODUCT_NAME "YO WELL Shots")
+target_sources(YoWellShots PRIVATE tests/Screenshots.cpp)
+target_link_libraries(YoWellShots PRIVATE YoWellVocalStudio)
+target_include_directories(YoWellShots PRIVATE $<TARGET_PROPERTY:YoWellVocalStudio,INCLUDE_DIRECTORIES>)
+target_compile_definitions(YoWellShots PRIVATE $<TARGET_PROPERTY:YoWellVocalStudio,COMPILE_DEFINITIONS>)
+if(UNIX AND NOT APPLE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(YOWELL_SHOTS_LIBS REQUIRED freetype2 fontconfig)
+    target_link_libraries(YoWellShots PRIVATE ${YOWELL_SHOTS_LIBS_LIBRARIES} curl dl pthread rt)
+endif()
+set_target_properties(YoWellShots PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
 if(YOWELL_BUILD_HOSTTEST)
     juce_add_console_app(YoWellHostTest PRODUCT_NAME "YO WELL Host Test")
     target_sources(YoWellHostTest PRIVATE tests/HostSmokeTest.cpp)

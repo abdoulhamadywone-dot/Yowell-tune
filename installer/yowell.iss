@@ -7,7 +7,7 @@
 ;   and the standalone applications in build\x64 and build\x86.
 
 #define MyAppName "YO WELL"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.3.1"
 #define MyAppPublisher "Yo Well Audio"
 #define PluginFile "YO WELL.vst3"
 #define Build64 "..\build\x64\YoWellVocalStudio_artefacts\Release"
@@ -38,6 +38,13 @@ LicenseFile=..\docs\LICENSES.md
 InfoBeforeFile=readme-install.txt
 UninstallDisplayName=YO WELL {#MyAppVersion} (VST3 32 et 64 bits)
 VersionInfoVersion={#MyAppVersion}
+; the visual of the plugin: icon of the installer file, pictures shown while installing, icon in "Apps"
+SetupIconFile=..\assets\installer\yowell.ico
+UninstallDisplayIcon={app}\yowell.ico
+WizardImageFile=..\assets\installer\wizard_164.bmp,..\assets\installer\wizard_205.bmp,..\assets\installer\wizard_246.bmp,..\assets\installer\wizard_287.bmp,..\assets\installer\wizard_328.bmp,..\assets\installer\wizard_410.bmp
+WizardSmallImageFile=..\assets\installer\small_55.bmp,..\assets\installer\small_64.bmp,..\assets\installer\small_69.bmp,..\assets\installer\small_83.bmp,..\assets\installer\small_92.bmp,..\assets\installer\small_110.bmp,..\assets\installer\small_119.bmp,..\assets\installer\small_138.bmp
+WizardImageStretch=no
+DisableWelcomePage=no
 
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
@@ -58,6 +65,7 @@ Type: filesandordirs; Name: "{commoncf32}\VST3\{#PluginFile}"
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#PluginFile}"; Check: Is64BitInstallMode
 
 [Files]
+Source: "..\assets\installer\yowell.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; 64-bit VST3 -> C:\Program Files\Common Files\VST3 (64-bit hosts)
 Source: "..\dist\plugins\x64\{#PluginFile}"; DestDir: "{commoncf64}\VST3"; Components: vst3; Check: Is64BitInstallMode; Flags: ignoreversion restartreplace
 ; 32-bit VST3 -> C:\Program Files (x86)\Common Files\VST3 (32-bit hosts such as Cubase 5 32 bits)

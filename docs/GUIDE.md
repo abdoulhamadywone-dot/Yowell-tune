@@ -3,7 +3,7 @@ YO WELL 1.2 - Studio vocal intelligent
 
 Où trouver YO WELL dans Cubase 5
 --------------------------------
-1. Fermez Cubase, lancez YoWell_VocalStudio_v1.3.0_Setup.exe, puis rouvrez Cubase.
+1. Fermez Cubase, lancez YoWell_VocalStudio_v1.3.1_Setup.exe, puis rouvrez Cubase.
 2. Sur une piste audio de voix : Inserts > Pitch Shift > YO WELL.
 3. Si YO WELL n'apparaît pas : Périphériques > Informations sur les plug-ins >
    onglet "Plug-ins VST", cliquez sur "Mettre à jour" (Cubase relit le dossier VST3).
