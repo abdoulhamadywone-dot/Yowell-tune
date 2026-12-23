@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(YoWellVocalStudio
-    VERSION 1.3.2
+    VERSION 1.3.3
     DESCRIPTION "YO WELL — Professional Vocal Studio (Your Voice. Your Identity. Your Sound.)"
     LANGUAGES C CXX
 )
@@ -160,7 +160,7 @@ else()
 endif()
 
 juce_add_plugin(YoWellVocalStudio
-    COMPANY_NAME "Yo Well Audio"
+    COMPANY_NAME "Diagnostic Music"
     COMPANY_WEBSITE "https://yowellaudio.com"
     COMPANY_EMAIL "support@yowellaudio.com"
     BUNDLE_ID "com.yowellaudio.yowellstudio"
