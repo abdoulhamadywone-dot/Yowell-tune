@@ -13,7 +13,7 @@ juce::Image makeTile(Plate plate)
 {
     const bool silver = plate == Plate::Silver;
     constexpr int W = 512, H = 256;
-    juce::Image img(juce::Image::RGB, W, H, false);
+    juce::Image img(juce::Image::RGB, W, H, false, juce::SoftwareImageType());
     juce::Random rnd(silver ? 0x5a1fe2 : 0x1b2c3d);
     juce::Image::BitmapData bd(img, juce::Image::BitmapData::writeOnly);
     const float base = silver ? 184.0f : 29.0f;

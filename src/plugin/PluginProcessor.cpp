@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "../core/Localization.h"
+#include "../core/HostSafe.h"
 #include <mutex>
 
 namespace yowell
@@ -303,5 +304,6 @@ juce::AudioProcessorEditor* YoWellAudioProcessor::createEditor()
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
+    dm::keepModuleLoaded();         // see HostSafe.h
     return new yowell::YoWellAudioProcessor();
 }

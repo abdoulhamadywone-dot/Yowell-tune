@@ -75,7 +75,7 @@ try {
         $path = if ($iscc.Source) { $iscc.Source } else { $iscc.FullName }
         & $path "$Root\installer\yowell.iss"
         if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-        Write-Host "`nInstaller: dist\YoWell_VocalStudio_v1.3.1_Setup.exe" -ForegroundColor Green
+        Write-Host "`nInstaller: dist\YoWell_VocalStudio_v1.3.2_Setup.exe" -ForegroundColor Green
     } else {
         Write-Host "`n[INFO] Inno Setup (ISCC.exe) not found or single architecture: installer not built." -ForegroundColor Yellow
     }

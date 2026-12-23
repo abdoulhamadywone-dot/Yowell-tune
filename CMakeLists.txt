@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(YoWellVocalStudio
-    VERSION 1.3.1
+    VERSION 1.3.2
     DESCRIPTION "YO WELL — Professional Vocal Studio (Your Voice. Your Identity. Your Sound.)"
     LANGUAGES C CXX
 )

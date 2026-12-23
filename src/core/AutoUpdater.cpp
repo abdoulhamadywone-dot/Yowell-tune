@@ -54,8 +54,11 @@ std::array<int, 3> parseSemVer(const juce::String& raw)
 
 AutoUpdater& AutoUpdater::instance()
 {
-    static AutoUpdater inst;
-    return inst;
+    // Never destroyed: a static object would be destroyed while Windows unloads the plug-in, and waiting
+    // there for the worker thread blocks the host for ever (Cubase stays in the background and refuses to
+    // open again until the computer restarts). The module stays loaded (HostSafe.h), Windows cleans up.
+    static AutoUpdater* const inst = new AutoUpdater();
+    return *inst;
 }
 
 AutoUpdater::AutoUpdater()
